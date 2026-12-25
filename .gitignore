@@ -1,0 +1,3 @@
+# Videos are too big for the site; make them again with render.mjs
+*.mp4
+public/

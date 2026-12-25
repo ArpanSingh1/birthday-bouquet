@@ -1,0 +1,7 @@
+# Render.com static site. Only the files copied into public/ go online.
+services:
+  - type: web
+    runtime: static
+    name: birthday-bouquet
+    buildCommand: mkdir -p public && cp index.html style.css party.js bouquet.html public/
+    staticPublishPath: ./public
