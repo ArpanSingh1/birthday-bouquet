@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Welcome, Princess</title>
+<meta name="claude:search" content="An animated fairy-tale kingdom drawn from glowing letters. A castle builds itself under the moon, a princess walks a red carpet between cheering crowds, then lanterns and fireworks fill the sky. Tap to replay. ASCII art, creative coding birthday card.">
+<style>
+  html,body{margin:0;height:100%;background:#0c0620;overflow:hidden}
+  canvas{display:block;margin:auto;height:100vh;height:100dvh;max-width:100vw;object-fit:contain;cursor:pointer}
+  #gift{position:fixed;left:50%;bottom:2.2dvh;transform:translateX(-50%);padding:14px 26px;border-radius:99px;background:#ffc454;color:#2a0f3a;font:bold 18px/1.2 system-ui,sans-serif;text-decoration:none;white-space:nowrap;box-shadow:0 0 28px rgba(255,190,90,.65);opacity:0;visibility:hidden;transition:opacity .8s}
+  #gift.on{opacity:1;visibility:visible}
+  #gift:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920" title="Click to replay"></canvas>
+<a id="gift" href="bouquet.html">Open your gift 💐</a>
+<script>
+// ───────── Change these ─────────
+const TITLE    = "Welcome, Princess";
+const SUBTITLE = "Happy Birthday";
+const DURATION = 28;                 // seconds
+// ────────────────────────────────
+
+const TAU = Math.PI * 2, W = 1080, H = 1920;
+const clamp = x => Math.min(1, Math.max(0, x)), prog = (t, s, d) => clamp((t - s) / d);
+const smooth = x => x * x * (3 - 2 * x), lerp = (a, b, k) => a + (b - a) * k;
+const mix = (a, b, k) => a.map((x, i) => lerp(x, b[i], k));
+const rand = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+let seed = 1; const rnd = () => rand(seed++ * .731);
+const unit = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); };
+const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+
+const STONE = [255, 206, 232], ROOF = [255, 58, 138], GOLD = [255, 196, 84], GLOW = [255, 186, 92];
+const SUN = unit([-.55, .5, .7]);
+
+// ───────── The world: every point becomes one letter (units are metres) ─────────
+const points = [];
+const STILL = 0, CHEER = 1, FLAG = 2, PRINCESS = 3, LIGHT = 4, CONFETTI = 5, LANTERN = 6, GRASS = 7, CARPET = 8;
+const put = (pos, color, size, born, from = pos, kind = STILL, phase = 0, w = 0) => points.push({ pos, from, color, size, born, kind, phase, w });
+const shade = (n, low = .42) => low + (1 - low) * Math.max(0, dot(n, SUN));
+
+// ── castle ──
+const stone = (p, n, color, size = .4, extra = 0) => {
+  const from = [p[0] * 1.5 + (rnd() - .5) * 14, -4 - rnd() * 6, p[2] + 14 * rnd()];
+  put(p, color.map(c => c * shade(n)), size, .3 + p[1] / 42 * 3.6 + rnd() * .5 + extra, from);
+};
+function tower(cx, cz, r, h, roof, color = STONE, y0 = 0) {
+  const step = .34, n = Math.round(TAU * r / step), rows = Math.round(h / step);
+  for (let j = 0; j <= rows; j++) for (let i = 0; i < n; i++) {
+    const a = (i + j % 2 * .5) / n * TAU, nz = Math.sin(a); if (nz < -.35) continue;
+    const y = y0 + j / rows * h, top = j > rows - 4 ? 1.13 : 1;
+    const course = j % 5 === 0 ? .62 : .88 + .2 * rand(i * 3 + j * 17);
+    stone([cx + Math.cos(a) * r * top, y, cz + nz * r * top], [Math.cos(a), .1, nz], color.map(c => c * course));
+  }
+  const rr = r * 1.32, m = Math.round(Math.hypot(roof, rr) / step);
+  for (let j = 0; j <= m; j++) {
+    const k = j / m, R = rr * (1 - k) ** 1.12, c = Math.max(3, Math.round(TAU * R / step));
+    for (let i = 0; i < c; i++) {
+      const a = (i + j % 2 * .5) / c * TAU; if (Math.sin(a) < -.4) continue;
+      stone([cx + Math.cos(a) * R, y0 + h + k * roof, cz + Math.sin(a) * R], unit([Math.cos(a), .45, Math.sin(a)]),
+        j < 2 ? GOLD : ROOF.map(q => q * (j % 4 ? 1 : .6)), .4, .25);
+    }
+  }
+  const top = y0 + h + roof;                                   // pole and pennant
+  for (let y = 0; y < 2.6; y += .3) stone([cx, top + y, cz], SUN, GOLD, .3, .3);
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 5; j++) if (Math.abs(j - 2) <= 2.4 * (1 - i / 12))
+    put([cx + .2 + i * .26, top + 1.9 + (j - 2) * .26, cz], GOLD, .32, 4.4, [cx, top, cz], FLAG, i * .5, i / 12 * .45);
+  for (let f = 0; f < Math.floor(h / 6.5); f++) windowAt(cx, y0 + 4.2 + f * 6, cz + r + .08, .42 + r * .08);
+}
+function windowAt(x, y, z, w) {
+  for (let i = -2; i <= 2; i++) for (let j = 0; j < 8; j++) {
+    const u = i / 2, v = j / 7; if (v > .7 && Math.abs(u) > Math.sqrt(Math.max(0, 1 - ((v - .7) / .3) ** 2)) + .05) continue;
+    put([x + u * w, y + v * w * 3.4, z], GLOW, .36, 4.6 + rnd() * 1.6, undefined, LIGHT, rnd() * 6);
+  }
+}
+function wall(x0, x1, h, z, y0 = 0, hole) {
+  const step = .34;
+  for (let y = y0; y <= y0 + h + 1; y += step) for (let x = x0; x <= x1; x += step) {
+    if (y > y0 + h && Math.floor((x + 100) / 1.05) % 2) continue;   // battlements
+    if (hole && hole(x, y)) continue;
+    const row = Math.round((y - y0) / step), course = row % 5 === 0 ? .6 : .85 + .2 * rand(row * 31 + x * 7);
+    stone([x, y, z], [0, .1, 1], STONE.map(c => c * course));
+  }
+}
+const arch = (x, y) => Math.abs(x) < 2.7 && y < 4.4 + Math.sqrt(Math.max(0, 2.7 ** 2 - x * x));
+wall(-21, -6.5, 8, -50); wall(6.5, 21, 8, -50); wall(-5, 5, 10.5, -49, 0, arch);
+for (const s of [-1, 1]) {
+  tower(s * 5.6, -48.6, 2.1, 13.5, 6);  tower(s * 21, -50, 2.7, 14, 7.5);
+  tower(s * 9.5, -61, 2.4, 25, 9);      tower(s * 15.2, -57, 1.9, 18.5, 7);
+  tower(s * 4.6, -58, 1.5, 24, 6.5);
+}
+wall(-9, 9, 19.5, -60); tower(0, -63, 3.5, 30, 11.5);
+for (const x of [-6.8, -2.3, 2.3, 6.8]) windowAt(x, 13.2, -59.8, .75);
+for (let i = 0; i <= 44; i++) for (let r = 0; r < 3; r++) {   // rose window
+  const a = i / 44 * TAU; put([Math.cos(a) * (.7 + r * .55), 27.5 + Math.sin(a) * (.7 + r * .55), -59.2], r === 2 ? GOLD : ROOF, .36, 5.2, undefined, LIGHT, i * .3);
+}
+for (let y = 0; y < 7.2; y += .3) for (let x = -2.7; x <= 2.7; x += .3) if (arch(x, y))   // light in the gateway
+  put([x, y, -50.5], mix(GLOW, [255, 244, 214], 1 - y / 7), .4, 6.2 + rnd(), [x, 0, -52], LIGHT, rnd() * 6);
+for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI; stone([Math.cos(a) * 2.9, 4.4 + Math.sin(a) * 2.9, -48.8], SUN, GOLD, .42, 1); }
+
+// ── ground and red carpet ──
+for (let z = 16; z > -49; z -= .21) for (let x = -1.55; x <= 1.56; x += .194) {
+  const edge = Math.abs(x) > 1.45;
+  put([x, .02, z], edge ? GOLD : [255, 26, 70].map(c => c * (.75 + .3 * rnd())), .22, 5.2 + (16 - z) * .035, [x, .02, -49], CARPET);
+}
+for (let z = 18; z > -49; z -= .38) for (const s of [-1, 1]) for (let x = 1.9; x < 3.4; x += .36)
+  put([s * x + rnd() * .1, 0, z], [150, 120, 170].map(c => c * (.3 + .3 * rnd())), .32, 4.5 + rnd(), [s * x, -2, z], CARPET);
+for (let i = 0; i < 11000; i++) {
+  const z = 22 - 92 * rnd() ** .8, x = (rnd() - .5) * 90; if (Math.abs(x) < 3.4) continue;
+  const bloom = rnd() > .93;
+  put([x, .1 * rnd(), z], bloom ? [255, 150, 200] : [40, 120, 100].map(c => c * (.35 + .5 * rnd())), .42, 1 + rnd() * 3, [x, -2, z], GRASS);
+}
+
+// ── small figures ──
+// covers a surface of revolution; radius(v) may also return a centre offset
+function turned(place, y0, y1, radius, step, paint) {
+  const rows = Math.max(1, Math.round((y1 - y0) / step));
+  for (let j = 0; j <= rows; j++) { const v = j / rows, r = radius(v), n = Math.max(3, Math.round(TAU * r / step));
+    for (let i = 0; i < n; i++) { const a = (i + j % 2 * .5) / n * TAU; paint(place(Math.cos(a) * r, lerp(y0, y1, v), Math.sin(a) * r, a, v), a, v, shade([Math.cos(a), .3, Math.sin(a)], .45)); } }
+}
+const ball = v => Math.sqrt(Math.max(0, 1 - (2 * v - 1) ** 2));
+const TUNICS = [[60, 200, 190], [255, 176, 66], [255, 104, 96], [176, 130, 255], [250, 232, 210], [96, 160, 255], [255, 128, 190], [130, 214, 120]];
+const SKINS = [[255, 214, 184], [224, 168, 128], [172, 114, 80], [118, 76, 54]], HAIRS = [[70, 40, 30], [190, 130, 60], [40, 30, 44], [160, 70, 40]];
+
+function person(x, z, s, n) {
+  const born = 6 + rand(n) * 1.8 + Math.max(0, -z) * .03, ph = rand(n + 7) * TAU, st = .075;
+  const tunic = TUNICS[n % 8], skin = SKINS[Math.floor(rand(n + 3) * 4)], hair = rand(n + 5) > .6 ? TUNICS[(n * 3 + 1) % 8] : HAIRS[Math.floor(rand(n + 4) * 4)];
+  const at = (px, py, pz) => [x + px * s, py * s, z + pz * s];
+  const dab = (p, c, k, w = 0) => put(p, c.map(q => q * k), st * 1.25 * s, born, [p[0], p[1] - 2.5, p[2]], CHEER, ph, w);
+  turned(at, 0, 1.28, v => .3 - .13 * v + .02 * Math.sin(v * 9), st, (p, a, v, l) => dab(p, Math.abs(v - .55) < .04 ? GOLD : tunic, l));
+  turned(at, 1.34, 1.64, v => .15 * ball(v), .06, (p, a, v, l) => dab(p, v > .52 ? hair : skin, l));
+  for (const side of [-1, 1]) for (let i = 0; i <= 9; i++) for (let j = 0; j < 4; j++) {
+    const v = i / 9, a = j / 4 * TAU, r = .05;
+    dab(at(side * (.17 + .24 * v) + Math.cos(a) * r, 1.2 + .68 * v, Math.sin(a) * r), v > .8 ? skin : tunic, .9, v);
+  }
+  if (n % 4 === 0) for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++)   // little flag
+    dab(at(.44 + i * .075, 2.02 + j * .075, 0), n % 8 ? [255, 90, 160] : GOLD, 1.1, 1.2 + i * .1);
+  if (n % 4 === 2) for (let i = 0; i < 16; i++)                              // flowers
+    dab(at(-.42 + (rnd() - .5) * .28, 2 + rnd() * .24, (rnd() - .5) * .2), i % 3 ? [255, 120, 180] : [120, 220, 140], 1.1, 1.1);
+}
+let count = 0;
+for (const side of [-1, 1]) for (let row = 0; row < 4; row++) for (let z = 7; z > -46; z -= 1.25 + row * .2) {
+  const n = count++; person(side * (3.5 + row * 1.15 + rand(n + 60) * .4), z + rand(n + 90) * .7, (rand(n + 2) > .82 ? .72 : 1) * (.95 + .14 * rand(n + 1)), n);
+}
+// banners along the carpet
+for (const side of [-1, 1]) for (let i = 0; i < 9; i++) {
+  const x = side * 2.65, z = 3 - i * 6, born = 5.6 + i * .16, c = i % 2 ? ROOF : [130, 96, 255];
+  for (let y = 0; y < 5.6; y += .1) put([x, y, z], GOLD, .13, born, [x, 0, z]);
+  for (let u = 0; u <= 10; u++) for (let v = 0; v <= 20; v++) { if (v > 16 && Math.abs(u - 5) > (20 - v) * 1.3) continue;
+    const gold = u === 0 || u === 10 || Math.hypot(u - 5, (v - 8)) < 2.2;
+    put([x + side * (.08 + u * .115), 5.4 - v * .115, z], gold ? GOLD : c, .14, born + .4, [x, 5.4, z], FLAG, v * .28 + i, v / 20 * .16); }
+}
+
+// ── the princess ──
+{ const K = 1.32, PINK = [255, 150, 200], HAIR = [138, 66, 38], SKIN = [255, 212, 186];
+  const dab = (p, c, k, size = .062, w = 0, ph = 0) => { const a = rnd() * TAU, r = 1.5 + rnd() * 2.5;
+    put(p.map(q => q * K), c.map(q => q * k), size * K, 6.3 + p[1] * .5 + rnd() * .5, [Math.cos(a) * r, rnd() * 5, Math.sin(a) * r], PRINCESS, ph, w); };
+  const at = (x, y, z) => [x, y, z];
+  turned((x, y, z, a, v) => { const f = 1 + .06 * Math.sin(a * 14) * (1 - v), train = Math.max(0, Math.sin(a)) ** 2 * (1 - v) ** 4 * 1.1; return [x * f, y, z * f + train]; },
+    .02, 1.12, v => .13 + .68 * (1 - v) ** 1.35 + .08 * Math.sin(Math.PI * v), .047, (p, a, v, l) => {
+      const spark = rnd() > .95, hem = v < .05; dab(p, hem ? GOLD : spark ? [255, 246, 220] : mix([255, 86, 164], PINK, 1 - v), (l + .3) * (.84 + .24 * Math.sin(a * 14)) + (spark || hem ? .4 : 0), .072, (1 - v) * .8); });
+  turned(at, 1.12, 1.46, v => .125 + .055 * Math.sin(v * 2.2), .045, (p, a, v, l) => dab(p, v < .12 ? GOLD : [255, 86, 164], l + .15));
+  turned(at, 1.46, 1.58, () => .05, .04, (p, a, v, l) => dab(p, SKIN, l));
+  turned(at, 1.55, 1.86, v => .135 * ball(v), .04, (p, a, v, l) => dab(p, Math.sin(a) > -.35 || v > .75 ? HAIR : SKIN, l + .1, .055));
+  for (let i = 0; i <= 26; i++) for (let j = -7; j <= 7; j++) {                  // long hair down her back
+    const v = i / 26, u = j / 7, w = .13 + .07 * Math.sin(v * 2.6) - .1 * v ** 4;
+    dab([u * w + .02 * Math.sin(v * 9 + 1), 1.8 - v * .82, .1 + .07 * Math.sin(v * 2.4) + .05 * (1 - u * u)], HAIR, .3 + .85 * Math.abs(Math.sin(u * 6 + Math.sin(v * 7) * 1.3)) ** 1.5, .055, v * .35);
+  }
+  for (let i = 0; i < 36; i++) { const a = i / 36 * TAU, h = .05 + .1 * Math.abs(Math.sin(a * 3.5));       // crown
+    for (let y = 0; y <= h; y += .03) dab([Math.cos(a) * .115, 1.83 + y, Math.sin(a) * .115], y > h - .03 ? [255, 250, 230] : GOLD, 1.25, .045); }
+  for (const s of [-1, 1]) {
+    turned((x, y, z) => [x + s * .2, y, z], 1.32, 1.5, v => .095 * ball(v), .042, (p, a, v, l) => dab(p, PINK, l + .15));
+    for (let i = 0; i <= 14; i++) for (let j = 0; j < 5; j++) { const v = i / 14, a = j / 5 * TAU, r = .03;
+      const p = s > 0 ? [.22 + .26 * v, 1.38 + .5 * v, 0] : [-.22 - .24 * v, 1.36 - .42 * v, .02];
+      dab([p[0] + Math.cos(a) * r, p[1], p[2] + Math.sin(a) * r], v > .3 && v < .85 ? [255, 236, 244] : SKIN, 1, .05, s > 0 ? v : 0, s > 0 ? 9 : 0); }
+  }
+}
+// ── confetti and lanterns ──
+for (let i = 0; i < 1500; i++) put([(rnd() - .5) * 26, rnd() * 13, 12 - rnd() * 58], [[255, 120, 180], GOLD, [255, 240, 235], [170, 130, 255], [90, 220, 210]][i % 5], .13, 9 + rnd() * 5, undefined, CONFETTI, rnd() * TAU);
+for (let i = 0; i < 150; i++) {
+  const x = (rnd() - .5) * 74, z = -26 - rnd() * 56, born = 16 + rnd() * 6, ph = rnd() * TAU; if (Math.abs(x) < 5) continue;
+  for (let j = 0; j < 5; j++) for (let k = -1; k <= 1; k++) put([x + k * .26, 1 + j * .26, z], mix([255, 120, 50], [255, 232, 160], 1 - j / 4), .42, born, undefined, LANTERN, ph);
+}
+
+// ───────── Camera and walk ─────────
+const walkZ = t => { const a = 8.4, b = 20.5, v = 1.75; const s = Math.min(Math.max(0, t - a), b - a); return 6 - v * (s - Math.min(s, 1) * .5 * (1 - Math.min(s, 1) * .0)); };
+const VIEW = [                                                 // time, eye, look-at
+  [0,    [-7, 5, 34],   [0, 17, -58]],
+  [6,    [3, 9, 26],    [0, 17, -58]],
+  [9.5,  [1.7, 3.1, 14.4], [-.6, 6.3, -14]],
+  [14.5, [-1.5, 3.1, 6.2], [.3, 6.3, -24]],
+  [20,   [.3, 3.7, -1.6],   [0, 7.8, -36]],
+  [25,   [0, 7.2, 5],   [0, 14.6, -58]],
+  [28,   [0, 7.8, 7],   [0, 15.2, -58]],
+];
+function camera(t) {
+  let i = 0; while (i < VIEW.length - 2 && t >= VIEW[i + 1][0]) i++;
+  const g = k => VIEW[Math.min(VIEW.length - 1, Math.max(0, k))], [p0, p1, p2, p3] = [g(i - 1), g(i), g(i + 1), g(i + 2)];
+  const dt = p2[0] - p1[0], u = clamp((t - p1[0]) / dt);       // smooth curve through the views
+  const cur = j => p1[j].map((a, n) => { const b = p2[j][n];
+    const m1 = i === 0 ? 0 : (b - p0[j][n]) / (p2[0] - p0[0]) * dt, m2 = i + 2 >= VIEW.length ? 0 : (p3[j][n] - a) / (p3[0] - p1[0]) * dt;
+    return (2*u**3 - 3*u*u + 1) * a + (u**3 - 2*u*u + u) * m1 + (3*u*u - 2*u**3) * b + (u**3 - u*u) * m2; });
+  const eye = cur(1), f = unit(cur(2).map((x, n) => x - eye[n])), r = unit(cross(f, [0, 1, 0]));
+  return { eye, f, r, u: cross(r, f) };
+}
+const F = 1600;                                                 // focal length in pixels
+const project = (p, k) => { const d = p.map((x, i) => x - k.eye[i]), z = dot(d, k.f); return [W / 2 + dot(d, k.r) * F / z, H / 2 - dot(d, k.u) * F / z, F / z]; };
+
+// ───────── Drawing ─────────
+const cv = document.getElementById('c'), c = cv.getContext('2d');
+const MONO = '"Cascadia Code","Cascadia Mono",Consolas,monospace';
+const glc = document.createElement('canvas'); glc.width = W; glc.height = H;
+const gl = glc.getContext('webgl', { antialias: false, alpha: true });
+if (!gl) document.body.textContent = 'This animation needs WebGL. Please open it in a current browser.';
+const VS = `attribute vec3 aPos, aFrom, aCol, aMeta, aAnim; uniform vec3 eye, cr, cu, cf; uniform float t, back, walk, cheer; varying vec3 col; varying vec2 cell;
+void main(){
+  float e = clamp((t - aMeta.x) / 1.2, 0., 1.), kind = aAnim.x, ph = aAnim.y, w = aAnim.z, glow = 1.;
+  gl_Position = vec4(2.,2.,2.,1.); gl_PointSize = 1.; col = vec3(0.); cell = vec2(0.);
+  if (e <= 0. || (back > .5 && kind >= 5. && kind < 8.)) return;            // loose things get no dark backing
+  vec3 p = mix(aFrom, aPos, 1. - pow(1. - e, 3.));
+  if (kind == 1.) { p.y += abs(sin(t * 5.5 + ph)) * .2 * cheer; p.x += sin(t * 8. + ph) * .13 * w; p.y += cos(t * 8. + ph) * .05 * w; }
+  else if (kind == 2.) { p.z += sin(t * 4. - ph) * w; p.x += cos(t * 3. - ph) * w * .35; }
+  else if (kind == 3.) {
+    float go = smoothstep(8.4, 9.2, t) * (1. - smoothstep(20., 20.8, t)), s = t * 5.2;
+    if (ph > 5.) { p.x += sin(t * 5.) * .16 * w; p.y += cos(t * 5.) * .04 * w; }
+    else p.x += sin(s * .5 - p.y * 1.4) * .05 * w * (.35 + go);
+    p.y += abs(sin(s * .5)) * .05 * go; p.z += walk; }
+  else if (kind == 4.) glow = .82 + .22 * sin(t * 2.3 + ph);
+  else if (kind == 5.) { p.y = mod(p.y - t * (.7 + .8 * aMeta.z), 13.); p.x += sin(t * 1.6 + ph) * .5; glow = .55 + .5 * abs(sin(t * 4. + ph)); }
+  else if (kind == 6.) { float a = t - aMeta.x; p.y += a * (1.5 + sin(ph * 3.)) + .12 * a * a; p.x += sin(t * .6 + ph) * .8; glow = 1.15; }
+  vec3 d = p - eye; float z = dot(d, cf); if (z < 1.6) return;
+  float zb = z + back * (kind == 8. ? 1.3 : kind == 3. ? .22 : aMeta.y * .8);
+  gl_Position = vec4(dot(d, cr) * ${F}. / ${W / 2}., dot(d, cu) * ${F}. / ${H / 2}., (1.01 - 2. / zb) * z, z);     // backing sits behind, same place on screen
+  gl_PointSize = clamp(aMeta.y * 1.12 * ${F}. / z, 3., 46.) * (1. + back * .3);
+  col = aCol * glow * (.9 + .12 * sin(t * 2.5 + aMeta.z * 60.)) * smoothstep(0., .3, e) * mix(1., kind == 3. ? .42 : kind == 4. ? .55 : kind == 8. ? .38 : .15, back);
+  float g = mod(floor(aMeta.z * 997. + t * .6 * aMeta.z), 28.); cell = vec2(mod(g, 8.), floor(g / 8.));
+}`;
+const FS = `precision mediump float; varying vec3 col; varying vec2 cell; uniform sampler2D atlas; uniform float solid;
+void main(){
+  if (solid > .5) { gl_FragColor = vec4(col, 1.); return; }
+  float a = texture2D(atlas, (cell + gl_PointCoord) / vec2(8., 4.)).a; if (a < .22) discard;
+  gl_FragColor = vec4(col * min(1.25, a * 1.5), solid < -.5 ? 0. : 1.);   // sparks only add light
+}`;
+const prg = gl.createProgram();
+[[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS.replace('precision mediump', 'precision mediump')]].forEach(([ty, src]) => {
+  const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(prg, s);
+});
+gl.linkProgram(prg); gl.useProgram(prg);
+const U = Object.fromEntries(['eye', 'cr', 'cu', 'cf', 't', 'back', 'walk', 'cheer', 'solid'].map(n => [n, gl.getUniformLocation(prg, n)]));
+{ const a = document.createElement('canvas'); a.width = 512; a.height = 256; const g = a.getContext('2d');
+  g.font = `bold 64px ${MONO}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+  [...'abcdefghijklmnopqrstuvwxyz*+'].forEach((ch, i) => g.fillText(ch, i % 8 * 64 + 32, (i >> 3) * 64 + 30));
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, a);
+  gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST); }
+gl.enable(gl.DEPTH_TEST); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0);
+const pack = list => { const f = new Float32Array(list.length * 15);
+  list.forEach((p, i) => { const o = i * 15; f.set(p.pos, o); f.set(p.from, o + 3); for (let j = 0; j < 3; j++) f[o + 6 + j] = p.color[j] / 255;
+    f[o + 9] = p.born; f[o + 10] = p.size; f[o + 11] = rand(i * .37); f[o + 12] = p.kind; f[o + 13] = p.phase; f[o + 14] = p.w; }); return f; };
+const world = gl.createBuffer(), sparks = gl.createBuffer(), COUNT = points.length;
+gl.bindBuffer(gl.ARRAY_BUFFER, world); gl.bufferData(gl.ARRAY_BUFFER, pack(points), gl.STATIC_DRAW); points.length = 0;
+function drawPoints(buf, n, passes, light = 0) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  ['aPos', 'aFrom', 'aCol', 'aMeta', 'aAnim'].forEach((name, i) => { const l = gl.getAttribLocation(prg, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 60, i * 12); });
+  for (const b of passes) { gl.uniform1f(U.back, b); gl.uniform1f(U.solid, b + light); gl.drawArrays(gl.POINTS, 0, n); }
+}
+
+// fireworks: time, x, y, z, colour
+const BURSTS = [[12.5,-17,40,-74], [14,18,43,-76], [15.6,-9,48,-80], [17,14,38,-72], [18.4,-20,44,-76], [19.7,6,50,-82], [20.9,21,42,-74], [21.7,-14,47,-78],
+  [22.5,15,49,-78], [23.2,-22,39,-72], [23.9,0,53,-84], [24.6,22,45,-76], [25.2,-16,49,-78], [25.9,12,43,-72], [26.6,-21,45,-76], [27.1,19,50,-78]];
+const HUES = [[255, 96, 170], [255, 204, 96], [130, 200, 255], [196, 140, 255], [255, 240, 220]];
+function fireworks(t) {
+  const out = [], add = (p, col, size) => out.push({ pos: p, from: p, color: col, size, born: -9, kind: 0, phase: 0, w: 0 });
+  BURSTS.forEach(([s, x, y, z], b) => {
+    const rise = t - s + .9; if (rise > 0 && rise < .9) for (let j = 0; j < 9; j++) { const k = clamp((rise - j * .025) / .9); add([x, lerp(12, y, 1 - (1 - k) ** 2), z], HUES[1].map(q => q * (1 - j / 10)), .6); }
+    if (t < s || t > s + 2.4) return;
+    for (let i = 0; i < 230; i++) {
+      const q = 1 - 2 * (i + .5) / 230, a = i * 2.39996, r = Math.sqrt(1 - q * q), v = 11 + 2.5 * rand(i + b * 300) + (b % 3) * 1.2;
+      for (let j = 0; j < 4; j++) { const g = t - s - j * .07; if (g < 0) continue;
+        const R = v * (1 - Math.exp(-2.4 * g)), fade = (1 - g / 2.4) ** .8 * (1 - j * .22);
+        add([x + Math.cos(a) * r * R, y + q * R - 1.5 * g * g, z + Math.sin(a) * r * R], mix(HUES[b % 5], [255, 255, 245], Math.max(0, .8 - g * 1.6)).map(k => k * fade * (g > 1.3 ? .6 + .6 * rand(i + Math.floor(t * 14)) : 1)), .72 * (.45 + .55 * fade)); }
+    }
+  });
+  return out;
+}
+
+function sky(t, k) {
+  const hz = H / 2 + k.f[1] / Math.hypot(k.f[0], k.f[2]) * F, g = c.createLinearGradient(0, hz - 1750, 0, hz + 60);
+  g.addColorStop(0, '#0b0722'); g.addColorStop(.4, '#25124e'); g.addColorStop(.72, '#6a2470'); g.addColorStop(.92, '#cf5583'); g.addColorStop(1, '#f7a08c');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#fff3e4';
+  for (let i = 0; i < 260; i++) {
+    const p = project([(rand(i) - .5) * 260, 12 + rand(i + 400) * 170, -190], k); if (p[2] < 0) continue;
+    c.globalAlpha = (.3 + .6 * (.5 + .5 * Math.sin(t * 1.8 + i * 2))) * clamp((hz - 300 - p[1]) / 700); c.beginPath(); c.arc(p[0], p[1], 1 + rand(i + 9) * 2, 0, TAU); c.fill();
+  }
+  c.globalAlpha = 1;
+  const [x, y, s] = project([9, 62, -170], k), R = 21 * s, h = c.createRadialGradient(x, y, R * .8, x, y, R * 3.2);
+  h.addColorStop(0, 'rgba(255,214,200,.42)'); h.addColorStop(1, 'rgba(255,170,190,0)'); c.fillStyle = h; c.fillRect(0, 0, W, H);
+  const m = c.createRadialGradient(x - R * .3, y - R * .3, R * .1, x, y, R); m.addColorStop(0, '#fff6e6'); m.addColorStop(1, '#ffd3c4');
+  c.fillStyle = m; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill();
+  c.fillStyle = 'rgba(226,150,160,.28)'; [[-.35, .1, .22], [.3, -.35, .15], [.25, .4, .26], [-.1, -.5, .1], [-.5, .5, .1]].forEach(([a, b, r]) => { c.beginPath(); c.arc(x + a * R, y + b * R, r * R, 0, TAU); c.fill(); });
+  c.fillStyle = '#170d2c'; c.beginPath(); c.moveTo(0, H);        // far hills
+  for (let i = 0; i <= 60; i++) { const q = project([(i / 60 - .5) * 260, 7 + 5 * Math.sin(i * .5) + 3 * Math.sin(i * 1.3 + 1), -150], k); c.lineTo(q[0], q[1]); }
+  c.lineTo(W, H); c.fill();
+}
+
+function title(t) {
+  const start = 22.6; if (t < start) return;
+  c.save(); c.textBaseline = 'alphabetic';
+  const script = s => `${s}px Gabriola,"Segoe Script","Snell Roundhand",Georgia,serif`;
+  let size = 176; c.font = script(size); const full = c.measureText(TITLE).width; if (full > 960) { size *= 960 / full; c.font = script(size); }
+  const x0 = (W - c.measureText(TITLE).width) / 2, g = c.createLinearGradient(0, 110, 0, 270); g.addColorStop(0, '#fffaf0'); g.addColorStop(1, '#ffd48a');
+  c.shadowColor = 'rgba(40,6,50,.95)'; c.shadowBlur = 26;
+  [...TITLE].forEach((ch, i, all) => { const k = 1 - (1 - prog(t, start + i * .07, .8)) ** 3; if (!k) return;
+    const x = x0 + c.measureText(all.slice(0, i + 1).join('')).width - c.measureText(ch).width;
+    c.globalAlpha = k; c.fillStyle = g; for (let n = 0; n < 2; n++) c.fillText(ch, x, 235 + (1 - k) * 36); });
+  c.globalAlpha = smooth(prog(t, start + 1.6, .9)); c.font = script(84); c.textAlign = 'center'; c.fillStyle = '#ffe3ee';
+  for (let n = 0; n < 2; n++) c.fillText(SUBTITLE, W / 2, 335);
+  c.restore();
+}
+const LINES = [[.5, 'castle.build();'], [6, 'kingdom.gather(everyone);'], [8.6, 'princess.walk(redCarpet);'], [12, 'crowd.cheer({ volume: Infinity });'], [16.2, 'sky.release(lanterns, fireworks);'], [22.4, 'kingdom.welcome(princess);']];
+function caption(t) {
+  const [s, text] = LINES.filter(l => t >= l[0]).pop() || []; if (!text) return;
+  const shown = text.slice(0, Math.floor((t - s) * 24)); c.save(); c.font = `30px ${MONO}`; c.textBaseline = 'middle';
+  const w = c.measureText(text).width, x = (W - w) / 2, y = 1856;
+  c.fillStyle = 'rgba(14,6,32,.78)'; c.beginPath(); c.roundRect(x - 36, y - 36, w + 78, 72, 36); c.fill();
+  c.fillStyle = '#ffe1ec'; c.fillText(shown, x, y);
+  if (shown.length < text.length || t % 1 < .55) { c.fillStyle = '#ffc454'; c.fillRect(x + c.measureText(shown).width + 4, y - 16, 12, 32); }
+  c.restore();
+}
+
+const gift = document.getElementById('gift');                  // shown at the end, on the live page only
+const small = document.createElement('canvas'); small.width = W / 4; small.height = H / 4; const sc = small.getContext('2d');
+function render(t) {                                            // depends only on t
+  const k = camera(t); sky(t, k);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.uniform3fv(U.eye, k.eye); gl.uniform3fv(U.cr, k.r); gl.uniform3fv(U.cu, k.u); gl.uniform3fv(U.cf, k.f);
+  gl.uniform1f(U.t, t); gl.uniform1f(U.walk, walkZ(t)); gl.uniform1f(U.cheer, .35 + .65 * smooth(prog(t, 9, 3)));
+  drawPoints(world, COUNT, [1, 0]);
+  const f = fireworks(t); if (f.length) { gl.bindBuffer(gl.ARRAY_BUFFER, sparks); gl.bufferData(gl.ARRAY_BUFFER, pack(f), gl.DYNAMIC_DRAW); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); drawPoints(sparks, f.length, [0], -1); gl.disable(gl.BLEND); gl.depthMask(true); }
+  c.drawImage(glc, 0, 0);
+  sc.clearRect(0, 0, small.width, small.height); sc.filter = 'blur(5px)'; sc.drawImage(glc, 0, 0, small.width, small.height);
+  c.globalCompositeOperation = 'lighter'; c.globalAlpha = .5; c.drawImage(small, 0, 0, W, H); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  title(t); if (!gift.classList.contains('on')) caption(t);
+  const dark = 1 - smooth(prog(t, 0, 1.2)); if (dark) { c.fillStyle = `rgba(8,4,22,${dark})`; c.fillRect(0, 0, W, H); }
+}
+
+const q = new URLSearchParams(location.search);
+if (q.has('t')) { render(+q.get('t')); console.log('points', COUNT, 'gl', gl.getError()); }
+else if (q.has('capture')) (async () => {                       // used by render.mjs
+  const fps = +q.get('fps'), n = Math.min(+q.get('to'), DURATION * fps);
+  for (let f = +q.get('from'); f < n; f++) {
+    render(f / fps);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .96));
+    await fetch('/frame', { method: 'POST', body: blob });
+  }
+  await fetch('/done', { method: 'POST' });
+})();
+else {
+  let t0 = performance.now(); cv.onclick = () => t0 = performance.now();
+  (function loop(now) { let t = Math.max(0, now - t0) / 1000; if (t > 26) gift.classList.add('on'); if (t > DURATION + 3) { t0 = now; t = 0; } render(t); requestAnimationFrame(loop); })(t0);
+}
+</script>
+</body>
+</html>

@@ -26,7 +26,7 @@ const ffmpeg = (args, stdin) => {
 async function segment(i) {
   const from = Math.round(total * i / SEGMENTS), to = Math.round(total * (i + 1) / SEGMENTS);
   const ff = ffmpeg(['-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', FPS, '-i', '-',
-    '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-crf', '17', '-preset', 'medium',
+    '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-crf', '20', '-maxrate', '20M', '-bufsize', '40M', '-preset', 'medium',
     '-threads', '3', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
     join(tmp, `${i}.mp4`)], 'pipe');
   let frames = 0;

@@ -3,5 +3,5 @@ services:
   - type: web
     runtime: static
     name: birthday-bouquet
-    buildCommand: mkdir -p public && cp index.html style.css party.js bouquet.html public/
+    buildCommand: mkdir -p public && cp *.html style.css party.js public/
     staticPublishPath: ./public

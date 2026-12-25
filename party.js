@@ -4,7 +4,9 @@ const title = document.querySelector("#title");
 const description = document.querySelector("#description");
 const openButton = document.querySelector("#open");
 const trollButton = document.querySelector("#troll");
+const kingdomButton = document.querySelector("#kingdom");
 const canvas = document.querySelector("#confetti");
+kingdomButton.addEventListener("click", () => { location.href = "kingdom.html"; });
 let stage = "sealed";
 let animation;
 
@@ -115,6 +117,8 @@ openButton.addEventListener("click", () => {
     document.querySelector(".card").classList.add("gift-open");
     showMessage("THE REAL SURPRISE", "Happy", recipient ? "birthday, " + recipient + "!" : "birthday!", "Here’s to a year full of good surprises, big laughs, and cake you actually get to eat. Make a wish! 🎂");
     openButton.textContent = "More confetti!";
+    openButton.className = "secondary";
+    kingdomButton.hidden = false;
     trollButton.hidden = true;
   }
   celebrate();
