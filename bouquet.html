@@ -8,10 +8,15 @@
 <style>
   html,body{margin:0;height:100%;background:#050104;overflow:hidden}
   canvas{display:block;margin:auto;height:100vh;height:100dvh;max-width:100vw;object-fit:contain;cursor:pointer}
+  #next{position:fixed;left:50%;bottom:2.2dvh;transform:translateX(-50%);padding:14px 26px;border-radius:99px;background:#ff8fbb;color:#2a0615;font:bold 18px/1.2 system-ui,sans-serif;text-decoration:none;white-space:nowrap;box-shadow:0 0 28px rgba(255,110,170,.6);opacity:0;visibility:hidden;transition:opacity .8s}
+  #next.on{opacity:1;visibility:visible}
+  #next:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style>
+<script src="sound.js"></script>
 </head>
 <body>
 <canvas id="c" width="1080" height="1920" title="Click to replay"></canvas>
+<a id="next" href="letter.html">Read your letter 💌</a>
 <script>
 // ───────── Change these ─────────
 const NAME     = "for you";          // on the tag
@@ -325,9 +330,9 @@ else if (q.has('capture')) (async () => {               // used by render.mjs
   await fetch('/done', { method: 'POST' });
 })();
 else {
-  let t0 = performance.now();
+  window.Sound?.scene('bouquet'); const next = document.getElementById('next'); let t0 = performance.now();
   cv.onclick = () => t0 = performance.now();
-  (function loop(now) { render(Math.max(0, now - t0) / 1000); requestAnimationFrame(loop); })(t0);
+  (function loop(now) { if (now - t0 > 17000) next.classList.add('on'); render(Math.max(0, now - t0) / 1000); requestAnimationFrame(loop); })(t0);
 }
 </script>
 </body>

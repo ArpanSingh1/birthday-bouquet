@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inside the castle</title>
+<style>
+  html,body{margin:0;height:100%;background:#0c0620;overflow:hidden}
+  canvas{display:block;margin:auto;height:100vh;height:100dvh;max-width:100vw;object-fit:contain;cursor:pointer}
+  #gift{position:fixed;left:50%;bottom:2.2dvh;transform:translateX(-50%);padding:14px 26px;border-radius:99px;background:#ffc454;color:#2a0f3a;font:bold 18px/1.2 system-ui,sans-serif;text-decoration:none;white-space:nowrap;box-shadow:0 0 28px rgba(255,190,90,.65);opacity:0;visibility:hidden;transition:opacity .8s}
+  #gift.on{opacity:1;visibility:visible}
+  #gift:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+<script src="sound.js"></script>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920" title="Click to replay"></canvas>
+<a id="gift" href="bouquet.html">Take your bouquet 💐</a>
+<script>
+// ───────── Change these ─────────
+const TITLE    = "For you";
+const SUBTITLE = "take it, it's yours";
+const DURATION = 26;                 // seconds
+// Pictures: put 1.jpg to 6.jpg in the photos folder. Missing ones show a painting.
+const PAINTINGS = ['🌹', '🌙', '🦋', '🏰', '🌷', '💖'];
+// ────────────────────────────────
+
+const TAU = Math.PI * 2, W = 1080, H = 1920;
+const clamp = x => Math.min(1, Math.max(0, x)), prog = (t, s, d) => clamp((t - s) / d);
+const smooth = x => x * x * (3 - 2 * x), lerp = (a, b, k) => a + (b - a) * k;
+const mix = (a, b, k) => a.map((x, i) => lerp(x, b[i], k));
+const rand = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+let seed = 1; const rnd = () => rand(seed++ * .731);
+const unit = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); };
+const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+
+const STONE = [255, 206, 232], ROOF = [255, 58, 138], GOLD = [255, 196, 84], GLOW = [255, 186, 92];
+const SUN = unit([-.55, .5, .7]);
+
+
+// ───────── The room: every point becomes one letter (units are metres) ─────────
+const points = [];
+const STILL = 0, FLAG = 2, LIGHT = 4, CONFETTI = 5, CARPET = 8, DANCE = 9, DOOR = 10;
+const put = (pos, color, size, born, from = pos, kind = STILL, phase = 0, w = 0) => points.push({ pos, from, color, size, born, kind, phase, w });
+const shade = (n, low = .42) => low + (1 - low) * Math.max(0, dot(n, SUN));
+const PLUM = [150, 84, 176], CREAM = [255, 226, 214], ROSE = [255, 92, 156], X = 7, BACK = -36, FRONT = 9;
+function turned(place, y0, y1, radius, step, paint) {
+  const rows = Math.max(1, Math.round((y1 - y0) / step));
+  for (let j = 0; j <= rows; j++) { const v = j / rows, r = radius(v), n = Math.max(3, Math.round(TAU * r / step));
+    for (let i = 0; i < n; i++) { const a = (i + j % 2 * .5) / n * TAU; paint(place(Math.cos(a) * r, lerp(y0, y1, v), Math.sin(a) * r, a, v), a, v, shade([Math.cos(a), .3, Math.sin(a)], .45)); } }
+}
+const ball = v => Math.sqrt(Math.max(0, 1 - (2 * v - 1) ** 2));
+
+const at = (x, y, z) => (a, b, c) => [x + a, y + b, z + c];
+const arch = (x, y, w, h) => Math.abs(x) < w && y < h + Math.sqrt(Math.max(0, w * w - x * x));
+
+// front wall and gates
+for (let y = 0; y < 15; y += .3) for (let x = -9; x <= 9; x += .3) if (!arch(x, y, 2.7, 4.4)) {
+  const row = Math.round(y / .3), course = row % 5 === 0 ? .55 : .8 + .2 * rand(row * 31 + x * 7); put([x, y, FRONT], STONE.map(q => q * course * .62), .36, -2); }
+for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI; put([Math.cos(a) * 2.85, 4.4 + Math.sin(a) * 2.85, FRONT + .15], GOLD, .3, -2); }
+for (const s of [-1, 1]) {
+  for (let y = 0; y < 4.4; y += .2) put([s * 2.85, y, FRONT + .15], GOLD, .3, -2);
+  for (let y = .1; y < 7.1; y += .17) for (let x = .06; x < 2.7; x += .17) if (arch(x, y, 2.66, 4.4)) {
+    const band = Math.abs(y - 1.4) < .1 || Math.abs(y - 4.3) < .1 || x < .1, stud = Math.hypot(x - .5, y - 2.9) < .24;
+    put([s * x, y, FRONT], band || stud ? GOLD : [196, 74, 112].map(q => q * (Math.floor(x / .5) % 2 ? .9 : .65)), .2, -2, undefined, DOOR, 0, s * 2.7); }
+  turned(at(s * 4.4, 4.4, FRONT + .5), 0, .9, v => .26 * ball(v) + .05, .12, p => put(p, GLOW, .2, -2, undefined, LIGHT, s));
+}
+for (let z = 24; z > FRONT; z -= .3) for (let x = -9; x <= 9; x += .3) if (Math.abs(x) > 1.4) put([x + rnd() * .08, 0, z], STONE.map(q => q * (.22 + .22 * rnd())), .3, -2, undefined, CARPET);
+// marble floor and carpet
+for (let z = FRONT; z > BACK; z -= .25) for (let x = -X; x <= X; x += .25) if (Math.abs(x) > 1.35) {
+  const tile = (Math.floor((x + 70) / 1.4) + Math.floor((z + 70) / 1.4)) % 2; put([x, 0, z], (tile ? CREAM : [170, 96, 170]).map(q => q * (tile ? .62 : .5) * (.85 + .2 * rnd())), .27, -2, undefined, CARPET); }
+for (let z = FRONT + 12; z > BACK + 7; z -= .2) for (let x = -1.3; x <= 1.31; x += .186) put([x, .02, z], Math.abs(x) > 1.2 ? GOLD : [255, 26, 70].map(q => q * (.7 + .3 * rnd())), .21, -2, undefined, CARPET);
+// walls, pilasters and vault
+const PIL = [7, 0, -7, -14, -21, -28, -35], FRAMES = [[-1, -3.5], [1, -3.5], [-1, -10.5], [1, -10.5], [-1, -17.5], [1, -17.5]];
+for (const s of [-1, 1]) {
+  for (let z = FRONT; z > BACK; z -= .28) for (let y = 0; y < 9; y += .28) {
+    const low = y < 1.5, trim = Math.abs(y - 1.5) < .14 || Math.abs(y - 8.8) < .16, damask = Math.sin(z * 2.4) * Math.sin(y * 2.4) > .45;
+    put([s * X, y, z], trim ? GOLD : low ? CREAM.map(q => q * .5) : PLUM.map(q => q * (damask ? .82 : .5)), .3, -2); }
+  for (const z of PIL) turned(at(s * (X - .1), 0, z), 0, 9, v => v < .06 || v > .94 ? .62 : .42, .22, (p, a, v, l) => { if (s * Math.cos(a) < .3) put(p, v < .06 || v > .94 ? GOLD : CREAM.map(q => q * (.75 + .25 * Math.sin(a * 9))), .25, -2); });
+}
+for (let z = FRONT; z > BACK; z -= .36) for (let i = 1; i < 44; i++) { const a = i / 44 * Math.PI, rib = PIL.some(p => Math.abs(p - z) < .3), star = rnd() > .93;
+  put([Math.cos(a) * X, 9 + Math.sin(a) * 4, z], rib ? GOLD : star ? [255, 240, 200] : [88, 60, 170].map(q => q * .55), .42, -2, undefined, CARPET); }
+// back wall with a tall window, curtains
+for (let y = 0; y < 13; y += .3) for (let x = -X; x <= X; x += .3) if (y < 9 + 4 * Math.sqrt(Math.max(0, 1 - (x / X) ** 2)) && !(y > 1 && arch(x, y, 3.1, 7))) put([x, y, BACK], PLUM.map(q => q * (.45 + .2 * rnd())), .34, -2);
+for (let y = 1; y < 10.1; y += .16) for (const x of [-1.05, 1.05]) if (arch(x, y, 3.1, 7)) put([x, y, BACK], GOLD, .2, -2);
+for (const y of [3.4, 5.8, 8]) for (let x = -3.1; x < 3.1; x += .16) if (arch(x, y, 3.1, 7)) put([x, y, BACK], GOLD, .2, -2);
+for (let i = 0; i <= 70; i++) { const a = i / 70 * Math.PI; put([Math.cos(a) * 3.15, 7 + Math.sin(a) * 3.15, BACK + .1], GOLD, .3, -2); }
+for (const s of [-1, 1]) for (let y = .2; y < 10; y += .2) for (let i = 0; i < 12; i++) {
+  const pinch = 1 - .45 * Math.exp(-(((y - 3.4) / 1.3) ** 2)), x = 4.6 - (i / 11) * 1.9 * pinch; put([s * x, y, BACK + .5 + .12 * Math.sin(i * 1.7)], (Math.abs(y - 3.4) < .15 ? GOLD : ROSE).map(q => q * (.62 + .3 * Math.sin(i * 1.7))), .25, -2, undefined, FLAG, i * .5 + y * .3, .05); }
+// chandeliers
+for (const [n, z] of [-1, -11, -21].entries()) {
+  const born = 4.6 + n * .5, y0 = 8.3, lamp = (p, col, size, kind = LIGHT) => put(p, col, size, born, [p[0], p[1] + 2, p[2]], kind, rnd() * 6);
+  for (let y = y0 + .6; y < 13; y += .16) lamp([0, y, z], GOLD, .16, STILL);
+  for (const [r, y, m] of [[1.75, y0, 12], [1.05, y0 + .8, 8]]) {
+    for (let i = 0; i < r * 44; i++) { const a = i / (r * 44) * TAU; lamp([Math.cos(a) * r, y, z + Math.sin(a) * r], GOLD, .15, STILL); }
+    for (let i = 0; i < m; i++) { const a = i / m * TAU, x = Math.cos(a) * r, zz = z + Math.sin(a) * r;
+      for (let j = 0; j < 3; j++) lamp([x, y + .12 + j * .11, zz], CREAM, .13, STILL);
+      lamp([x, y + .48, zz], [255, 236, 170], .3); lamp([x, y + .62, zz], [255, 200, 110], .2);
+      for (let j = 1; j < 6; j++) lamp([x * (1 - j * .1), y - .13 * j, z + (zz - z) * (1 - j * .1)], [190, 226, 255], .12, STILL); }
+  }
+}
+// gold picture frames
+const FY = 4.7, FW = 1.45, FH = 1.85;
+FRAMES.forEach(([s, z], n) => { for (let e = 0; e < 3; e++) { const w = FW + .08 + e * .11, h = FH + .08 + e * .11;
+  for (let u = -1; u <= 1.001; u += .055) for (const q of [-1, 1]) { put([s * (X - .22 + e * .03), FY + q * h, z + u * w], GOLD.map(k => k * (e === 1 ? 1.1 : .75)), .15, -2); put([s * (X - .22 + e * .03), FY + u * h, z + q * w], GOLD.map(k => k * (e === 1 ? 1.1 : .75)), .15, -2); } } });
+
+// dancing pairs
+const GOWNS = [[120, 214, 210], [255, 186, 90], [190, 150, 255], [255, 140, 170], [130, 190, 255], [250, 232, 210]], SKINS = [[255, 214, 184], [224, 168, 128], [172, 114, 80], [118, 76, 54]], HAIRS = [[70, 40, 30], [190, 130, 60], [40, 30, 44], [160, 70, 40]];
+[[-3.5, -5], [3.5, -7.5], [-3.5, -12.5], [3.6, -15], [-3.6, -21.5], [3.6, -24]].forEach(([cx, cz], n) => {
+  const ph = n * 1.13, dab = (p, col, l, size = .1) => put(p.map(q => q * 1.35), col.map(q => q * l), size, -2, [cx, 0, cz], DANCE, ph);
+  const skin = SKINS[n % 4], skin2 = SKINS[(n * 3 + 1) % 4], g = at(0, 0, .27), m = at(0, 0, -.27);
+  turned(g, .02, 1.05, v => .12 + .42 * (1 - v) ** 1.4, .065, (p, a, v, l) => dab(p, v < .07 ? GOLD : GOWNS[n], l * (.85 + .2 * Math.sin(a * 11))));
+  turned(g, 1.05, 1.38, v => .12 + .04 * v, .06, (p, a, v, l) => dab(p, GOWNS[n], l)); turned(g, 1.42, 1.72, v => .14 * ball(v), .055, (p, a, v, l) => dab(p, Math.sin(a) > -.3 || v > .7 ? HAIRS[n % 4] : skin, l + .1, .075));
+  turned(m, .02, .8, v => .15 + .02 * v, .065, (p, a, v, l) => dab(p, [90, 74, 130], l)); turned(m, .8, 1.5, v => .17 + .04 * v, .06, (p, a, v, l) => dab(p, Math.abs(Math.cos(a)) < .12 ? GOLD : [235, 226, 240], l));
+  turned(m, 1.54, 1.85, v => .14 * ball(v), .055, (p, a, v, l) => dab(p, Math.sin(a) < .3 || v > .7 ? HAIRS[(n + 2) % 4] : skin2, l + .1, .075));
+  for (const s of [-1, 1]) for (let i = 0; i <= 9; i++) for (let j = 0; j < 4; j++) { const a = j / 4 * TAU, v = i / 9;
+    dab([s * (.19 + .3 * Math.sin(v * Math.PI)) + Math.cos(a) * .035, 1.3 + .1 * v, lerp(.27, -.27, v) + Math.sin(a) * .035], v < .5 ? skin : [235, 226, 240], .95, .07); }
+});
+
+// steps, pedestal and the bouquet
+const PZ = -31, BY = 4.5;
+for (const [r, y] of [[3.6, 0], [2.9, .32], [2.2, .64]]) { turned(at(0, y, PZ), 0, .32, () => r, .2, (p, a, v) => { if (Math.sin(a) > -.3) put(p, v > .8 ? GOLD : CREAM.map(q => q * .8), .22, -2); });
+  for (let q = r; q > r - .8; q -= .2) for (let i = 0; i < q * 30; i++) { const a = i / (q * 30) * TAU; put([Math.cos(a) * q, y + .32, PZ + Math.sin(a) * q], CREAM.map(k => k * .72), .22, -2); } }
+turned(at(0, .96, PZ), 0, 1.5, v => .5 + .3 * Math.abs(2 * v - 1) ** 4, .12, (p, a, v) => put(p, v < .08 || v > .92 ? GOLD : CREAM.map(q => q * (.7 + .3 * Math.sin(a * 12))), .15, -2));
+const flower = (p, col, size, born, kind = STILL) => put(p, col, size, born, [p[0] * 2, p[1] - 1.5, p[2]], kind, rnd() * 6);
+turned(at(0, 2.46, PZ), 0, 1.35, v => .16 + .5 * v ** 1.6, .075, (p, a, v, l) => flower(p, [255, 236, 226].map(q => q * (.55 + .4 * Math.abs(Math.sin(a * 5)))), .1, 14 + v));
+for (let i = 0; i < 700; i++) { const a = rnd() * TAU, r = .75 + rnd() * .55; flower([Math.cos(a) * r, 3.75 + rnd() * .5 - (r - .75) * .4, PZ + Math.sin(a) * r], [50, 160, 96].map(q => q * (.5 + .6 * rnd())), .11, 14.6 + rnd()); }
+for (let n = 0; n < 13; n++) {                                  // roses spread over a dome
+  const q = 1 - n / 13 * .98, a = n * 2.39996, r = Math.sqrt(1 - q * q), N = unit([Math.cos(a) * r, q * .9 + .05, Math.sin(a) * r]), T = unit(cross(N, [.1, .2, 1])), B = cross(N, T);
+  const col = [[255, 72, 146], [255, 128, 184], [255, 190, 214]][n % 3];
+  for (let i = 0; i < 420; i++) { const k = i / 420, b = i * 2.39996, R = .56 * Math.sqrt(k), petals = (.5 + .5 * Math.sin(R * 46 + b + Math.sin(b * 5) * .6)) * (1 - .55 * k ** 5), lift = .5 * Math.sqrt(1 - k * .92);
+    flower([0, 1, 2].map(j => [0, BY - .35, PZ][j] + N[j] * (.82 + lift) + (T[j] * Math.cos(b) + B[j] * Math.sin(b)) * R), col.map(c => c * (.2 + .95 * petals)), .088, 15 + n * .12 + k * .5); } }
+for (const s of [-1, 1]) for (let i = 0; i < 90; i++) for (let j = -2; j <= 2; j++) { const a = i / 90 * TAU; flower([s * (.06 + .42 * (1 - Math.cos(a)) * .5), 2.95 + .22 * Math.sin(a) * (1 - Math.cos(a)) * .7 + j * .012, PZ + .42 + j * .05], ROSE.map(q => q * (.75 + .1 * j)), .075, 17); }
+for (let i = 0; i < 700; i++) put([(rnd() - .5) * 12, rnd() * 13, 4 - rnd() * 38], [[255, 120, 180], GOLD, [255, 240, 235]][i % 3], .1, 5 + rnd() * 5, undefined, CONFETTI, rnd() * TAU);
+
+// ───────── Camera ─────────
+const VIEW = [                                                 // time, eye, look-at
+  [0,    [0, 3.6, 25],    [0, 4.6, 9]],
+  [4,    [0, 3.6, 15],    [0, 4.8, -6]],
+  [6.6,  [0, 3.8, 5],     [0, 5.6, -20]],
+  [9.2,  [2.2, 3.9, 1.5], [-6, 4.5, -4.2]],
+  [12,   [-2.2, 3.9, -4.5], [6, 4.5, -11]],
+  [14.6, [1.8, 3.9, -11], [-6, 4.5, -17.6]],
+  [18,   [0, 4, -16],     [0, 4.8, -31]],
+  [23,   [0, 4.2, -21.5], [0, 5.3, -31]],
+  [26,   [0, 4.2, -22],   [0, 5.4, -31]],
+];
+function camera(t) {
+  let i = 0; while (i < VIEW.length - 2 && t >= VIEW[i + 1][0]) i++;
+  const g = k => VIEW[Math.min(VIEW.length - 1, Math.max(0, k))], [p0, p1, p2, p3] = [g(i - 1), g(i), g(i + 1), g(i + 2)];
+  const dt = p2[0] - p1[0], u = clamp((t - p1[0]) / dt);       // smooth curve through the views
+  const cur = j => p1[j].map((a, n) => { const b = p2[j][n];
+    const m1 = i === 0 ? 0 : (b - p0[j][n]) / (p2[0] - p0[0]) * dt, m2 = i + 2 >= VIEW.length ? 0 : (p3[j][n] - a) / (p3[0] - p1[0]) * dt;
+    return (2*u**3 - 3*u*u + 1) * a + (u**3 - 2*u*u + u) * m1 + (3*u*u - 2*u**3) * b + (u**3 - u*u) * m2; });
+  const eye = cur(1), f = unit(cur(2).map((x, n) => x - eye[n])), r = unit(cross(f, [0, 1, 0]));
+  return { eye, f, r, u: cross(r, f) };
+}
+const F = 1600;                                                 // focal length in pixels
+const project = (p, k) => { const d = p.map((x, i) => x - k.eye[i]), z = dot(d, k.f); return [W / 2 + dot(d, k.r) * F / z, H / 2 - dot(d, k.u) * F / z, F / z]; };
+
+// ───────── Drawing ─────────
+const cv = document.getElementById('c'), c = cv.getContext('2d');
+const MONO = '"Cascadia Code","Cascadia Mono",Consolas,monospace';
+const glc = document.createElement('canvas'); glc.width = W; glc.height = H;
+const gl = glc.getContext('webgl', { antialias: false, alpha: true });
+if (!gl) document.body.textContent = 'This animation needs WebGL. Please open it in a current browser.';
+const VS = `attribute vec3 aPos, aFrom, aCol, aMeta, aAnim; uniform vec3 eye, cr, cu, cf; uniform float t, back, walk, cheer; varying vec3 col; varying vec2 cell;
+void main(){
+  float e = clamp((t - aMeta.x) / 1.2, 0., 1.), kind = aAnim.x, ph = aAnim.y, w = aAnim.z, glow = 1.;
+  gl_Position = vec4(2.,2.,2.,1.); gl_PointSize = 1.; col = vec3(0.); cell = vec2(0.);
+  if (e <= 0. || (back > .5 && kind >= 5. && kind < 7.)) return;            // loose things get no dark backing
+  vec3 p = mix(aFrom, aPos, 1. - pow(1. - e, 3.));
+  if (kind == 1.) { p.y += abs(sin(t * 5.5 + ph)) * .2 * cheer; p.x += sin(t * 8. + ph) * .13 * w; p.y += cos(t * 8. + ph) * .05 * w; }
+  else if (kind == 2.) { p.z += sin(t * 4. - ph) * w; p.x += cos(t * 3. - ph) * w * .35; }
+  else if (kind == 3.) {
+    float go = smoothstep(8.4, 9.2, t) * (1. - smoothstep(20., 20.8, t)), s = t * 5.2;
+    if (ph > 5.) { p.x += sin(t * 5.) * .16 * w; p.y += cos(t * 5.) * .04 * w; }
+    else p.x += sin(s * .5 - p.y * 1.4) * .05 * w * (.35 + go);
+    p.y += abs(sin(s * .5)) * .05 * go; p.z += walk; }
+  else if (kind == 4.) glow = .82 + .22 * sin(t * 2.3 + ph);
+  else if (kind == 5.) { p.y = mod(p.y - t * (.7 + .8 * aMeta.z), 13.); p.x += sin(t * 1.6 + ph) * .5; glow = .55 + .5 * abs(sin(t * 4. + ph)); }
+  else if (kind == 6.) { float a = t - aMeta.x; p.y += a * (1.5 + sin(ph * 3.)) + .12 * a * a; p.x += sin(t * .6 + ph) * .8; glow = 1.15; }
+  else if (kind == 9.) {                                                       // dancing pair: aFrom is the spot they turn around
+    float a = t * 1.15 + ph, b = t * .45 + ph * 2.; p = aPos; p.y += abs(sin(t * 3.93 + ph)) * .06;
+    p = vec3(p.x * cos(a) - p.z * sin(a), p.y, p.x * sin(a) + p.z * cos(a)) + aFrom + vec3(cos(b), 0., sin(b)) * .55; }
+  else if (kind == 10.) {                                                      // door leaf, swinging on its hinge (w)
+    float a = smoothstep(1.6, 4.6, t) * 1.75, r = aPos.x - w; p = aPos; p.x = w + r * cos(a); p.z -= abs(r) * sin(a); }
+  vec3 d = p - eye; float z = dot(d, cf); if (z < 1.6) return;
+  float zb = z + back * (kind == 8. ? 1.3 : kind == 3. ? .22 : aMeta.y * .8);
+  gl_Position = vec4(dot(d, cr) * ${F}. / ${W / 2}., dot(d, cu) * ${F}. / ${H / 2}., (1.01 - 2. / zb) * z, z);     // backing sits behind, same place on screen
+  gl_PointSize = clamp(aMeta.y * 1.12 * ${F}. / z, 3., 46.) * (1. + back * .3);
+  col = aCol * glow * (.9 + .12 * sin(t * 2.5 + aMeta.z * 60.)) * smoothstep(0., .3, e) * mix(1., kind == 3. ? .42 : kind == 4. ? .55 : kind == 10. ? .4 : kind == 8. ? .38 : .15, back);
+  float g = mod(floor(aMeta.z * 997. + t * .6 * aMeta.z), 28.); cell = vec2(mod(g, 8.), floor(g / 8.));
+}`;
+const FS = `precision mediump float; varying vec3 col; varying vec2 cell; uniform sampler2D atlas; uniform float solid;
+void main(){
+  if (solid > .5) { gl_FragColor = vec4(col, 1.); return; }
+  float a = texture2D(atlas, (cell + gl_PointCoord) / vec2(8., 4.)).a; if (a < .22) discard;
+  gl_FragColor = vec4(col * min(1.25, a * 1.5), solid < -.5 ? 0. : 1.);   // sparks only add light
+}`;
+const prg = gl.createProgram();
+[[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS.replace('precision mediump', 'precision mediump')]].forEach(([ty, src]) => {
+  const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(prg, s);
+});
+gl.linkProgram(prg); gl.useProgram(prg);
+const U = Object.fromEntries(['eye', 'cr', 'cu', 'cf', 't', 'back', 'walk', 'cheer', 'solid'].map(n => [n, gl.getUniformLocation(prg, n)]));
+{ const a = document.createElement('canvas'); a.width = 512; a.height = 256; const g = a.getContext('2d');
+  g.font = `bold 64px ${MONO}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+  [...'abcdefghijklmnopqrstuvwxyz*+'].forEach((ch, i) => g.fillText(ch, i % 8 * 64 + 32, (i >> 3) * 64 + 30));
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, a);
+  gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST); }
+gl.enable(gl.DEPTH_TEST); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0);
+const pack = list => { const f = new Float32Array(list.length * 15);
+  list.forEach((p, i) => { const o = i * 15; f.set(p.pos, o); f.set(p.from, o + 3); for (let j = 0; j < 3; j++) f[o + 6 + j] = p.color[j] / 255;
+    f[o + 9] = p.born; f[o + 10] = p.size; f[o + 11] = rand(i * .37); f[o + 12] = p.kind; f[o + 13] = p.phase; f[o + 14] = p.w; }); return f; };
+const world = gl.createBuffer(), sparks = gl.createBuffer(), COUNT = points.length;
+gl.bindBuffer(gl.ARRAY_BUFFER, world); gl.bufferData(gl.ARRAY_BUFFER, pack(points), gl.STATIC_DRAW); points.length = 0;
+function drawPoints(buf, n, passes, light = 0) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  ['aPos', 'aFrom', 'aCol', 'aMeta', 'aAnim'].forEach((name, i) => { const l = gl.getAttribLocation(prg, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 60, i * 12); });
+  for (const b of passes) { gl.uniform1f(U.back, b); gl.uniform1f(U.solid, b + light); gl.drawArrays(gl.POINTS, 0, n); }
+}
+
+
+// ───────── Pictures in the frames: real textures, so they turn with the wall ─────────
+const pic = gl.createProgram();
+[[gl.VERTEX_SHADER, `attribute vec3 p; attribute vec2 q; uniform vec3 eye, cr, cu, cf; varying vec2 uv; void main(){ uv = q; vec3 d = p - eye; float z = dot(d, cf);
+  gl_Position = vec4(dot(d, cr) * ${F}. / ${W / 2}., dot(d, cu) * ${F}. / ${H / 2}., 1.01 * z - 2., z); }`],
+ [gl.FRAGMENT_SHADER, 'precision mediump float; varying vec2 uv; uniform sampler2D img; void main(){ gl_FragColor = vec4(texture2D(img, uv).rgb * .92, 1.); }']].forEach(([ty, src]) => {
+  const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(pic, s); });
+gl.linkProgram(pic);
+const V = Object.fromEntries(['eye', 'cr', 'cu', 'cf'].map(n => [n, gl.getUniformLocation(pic, n)])), PW = 512, PH = Math.round(PW * FH / FW);
+const quads = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quads);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(FRAMES.flatMap(([s, z]) => [[0, 0], [1, 0], [0, 1], [1, 1]].flatMap(([u, v]) => [s * (X - .24), FY + FH * (1 - 2 * v), z + s * FW * (2 * u - 1), u, v]))), gl.STATIC_DRAW);
+const letters = gl.getParameter(gl.TEXTURE_BINDING_2D);
+function painting(symbol, n) {                                  // an emoji redrawn as coloured letters
+  const a = document.createElement('canvas'), g = a.getContext('2d', { willReadFrequently: true }), cols = 40, rows = Math.round(cols * PH / PW); a.width = cols; a.height = rows;
+  g.font = '30px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(symbol, cols / 2, rows / 2 + 1);
+  const d = g.getImageData(0, 0, cols, rows).data; a.width = PW; a.height = PH;
+  const bg = g.createLinearGradient(0, 0, 0, PH); bg.addColorStop(0, ['#3b1a5e', '#142a5c', '#4a1846'][n % 3]); bg.addColorStop(1, '#1a0b2c'); g.fillStyle = bg; g.fillRect(0, 0, PW, PH);
+  g.font = `bold 17px ${MONO}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const o = (y * cols + x) * 4, on = d[o + 3] > 90; g.fillStyle = on ? `rgb(${d[o]},${d[o + 1]},${d[o + 2]})` : 'rgba(255,200,230,.13)';
+    if (on) { g.globalAlpha = .45; g.fillRect(x * PW / cols, y * PH / rows, PW / cols + 1, PH / rows + 1); g.globalAlpha = 1; }
+    g.fillText('abcdefghijklmnopqrstuvwxyz*+'[Math.floor(rand(x * 7 + y * 53 + n) * 28)], (x + .5) * PW / cols, (y + .5) * PH / rows); }
+  return a;
+}
+const pictures = PAINTINGS.map((symbol, n) => {
+  const tex = gl.createTexture(), load = src => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.bindTexture(gl.TEXTURE_2D, letters); };
+  load(painting(symbol, n));
+  const img = new Image(); img.onload = () => { const a = document.createElement('canvas'), g = a.getContext('2d'), s = Math.max(PW / img.width, PH / img.height); a.width = PW; a.height = PH;
+    g.drawImage(img, (PW - img.width * s) / 2, (PH - img.height * s) * .35, img.width * s, img.height * s); try { load(a); } catch { /* opened as a file: browsers block this, the site is fine */ } };
+  img.src = `photos/${n + 1}.jpg`; return tex;
+});
+function drawPictures(k) {
+  gl.useProgram(pic); gl.uniform3fv(V.eye, k.eye); gl.uniform3fv(V.cr, k.r); gl.uniform3fv(V.cu, k.u); gl.uniform3fv(V.cf, k.f);
+  for (let i = 0; i < 5; i++) gl.disableVertexAttribArray(i);
+  gl.bindBuffer(gl.ARRAY_BUFFER, quads); const p = gl.getAttribLocation(pic, 'p'), q = gl.getAttribLocation(pic, 'q');
+  gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 3, gl.FLOAT, false, 20, 0); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(q, 2, gl.FLOAT, false, 20, 12);
+  pictures.forEach((tex, i) => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.drawArrays(gl.TRIANGLE_STRIP, i * 4, 4); });
+  gl.bindTexture(gl.TEXTURE_2D, letters); gl.useProgram(prg);
+}
+
+function sky(t, k) {                                            // night outside the window
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#120a30'); g.addColorStop(.55, '#5a2370'); g.addColorStop(1, '#1a0b2c'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  if (k.eye[2] > FRONT) { c.globalAlpha = clamp((k.eye[2] - FRONT) / 9); const [x, y, s] = project([0, 4, 0], k), h = c.createRadialGradient(x, y, 0, x, y, 9 * s); h.addColorStop(0, '#ffd99a'); h.addColorStop(1, 'rgba(90,30,90,0)'); c.fillStyle = h; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+  const [x, y, s] = project([.9, 12, -80], k), R = 3.6 * s; if (s < 0) return;
+  c.fillStyle = '#fff3e4'; for (let i = 0; i < 70; i++) { const p = project([(rand(i) - .5) * 24, 3 + rand(i + 40) * 22, -80], k); c.globalAlpha = .4 + .5 * Math.abs(Math.sin(t + i)); c.beginPath(); c.arc(p[0], p[1], 1.5 + rand(i + 9) * 2, 0, TAU); c.fill(); } c.globalAlpha = 1;
+  c.save(); c.shadowColor = '#ffc9b0'; c.shadowBlur = 60; c.fillStyle = '#ffe9d2'; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill(); c.restore();
+}
+function title(t) {
+  const start = 20.5; if (t < start) return;
+  c.save(); c.textBaseline = 'alphabetic';
+  const script = s => `${s}px Gabriola,"Segoe Script","Snell Roundhand",Georgia,serif`;
+  let size = 176; c.font = script(size); const full = c.measureText(TITLE).width; if (full > 960) { size *= 960 / full; c.font = script(size); }
+  const x0 = (W - c.measureText(TITLE).width) / 2, g = c.createLinearGradient(0, 110, 0, 270); g.addColorStop(0, '#fffaf0'); g.addColorStop(1, '#ffd48a');
+  c.shadowColor = 'rgba(40,6,50,.95)'; c.shadowBlur = 26;
+  [...TITLE].forEach((ch, i, all) => { const k = 1 - (1 - prog(t, start + i * .07, .8)) ** 3; if (!k) return;
+    const x = x0 + c.measureText(all.slice(0, i + 1).join('')).width - c.measureText(ch).width;
+    c.globalAlpha = k; c.fillStyle = g; for (let n = 0; n < 2; n++) c.fillText(ch, x, 235 + (1 - k) * 36); });
+  c.globalAlpha = smooth(prog(t, start + 1.6, .9)); c.font = script(84); c.textAlign = 'center'; c.fillStyle = '#ffe3ee';
+  for (let n = 0; n < 2; n++) c.fillText(SUBTITLE, W / 2, 335);
+  c.restore();
+}
+const LINES = [[.5, 'gates.open();'], [5, 'chandeliers.light();'], [8, 'gallery.show(paintings);'], [12, 'everyone.dance();'], [16.4, 'bouquet.waitFor(you);']];
+function caption(t) {
+  const [s, text] = LINES.filter(l => t >= l[0]).pop() || []; if (!text) return;
+  const shown = text.slice(0, Math.floor((t - s) * 24)); c.save(); c.font = `30px ${MONO}`; c.textBaseline = 'middle';
+  const w = c.measureText(text).width, x = (W - w) / 2, y = 1856;
+  c.fillStyle = 'rgba(14,6,32,.78)'; c.beginPath(); c.roundRect(x - 36, y - 36, w + 78, 72, 36); c.fill();
+  c.fillStyle = '#ffe1ec'; c.fillText(shown, x, y);
+  if (shown.length < text.length || t % 1 < .55) { c.fillStyle = '#ffc454'; c.fillRect(x + c.measureText(shown).width + 4, y - 16, 12, 32); }
+  c.restore();
+}
+
+
+const gift = document.getElementById('gift');                  // shown at the end, on the live page only
+const small = document.createElement('canvas'); small.width = W / 4; small.height = H / 4; const sc = small.getContext('2d');
+function render(t) {                                            // depends only on t
+  const k = camera(t); sky(t, k);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(prg);
+  gl.uniform3fv(U.eye, k.eye); gl.uniform3fv(U.cr, k.r); gl.uniform3fv(U.cu, k.u); gl.uniform3fv(U.cf, k.f); gl.uniform1f(U.t, t);
+  drawPictures(k); drawPoints(world, COUNT, [1, 0]);
+  c.drawImage(glc, 0, 0);
+  sc.clearRect(0, 0, small.width, small.height); sc.filter = 'blur(5px)'; sc.drawImage(glc, 0, 0, small.width, small.height);
+  c.globalCompositeOperation = 'lighter'; c.globalAlpha = .5; c.drawImage(small, 0, 0, W, H); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  title(t); if (!gift.classList.contains('on')) caption(t);
+  const dark = 1 - smooth(prog(t, 0, 1)); if (dark) { c.fillStyle = `rgba(8,4,22,${dark})`; c.fillRect(0, 0, W, H); }
+}
+
+const q = new URLSearchParams(location.search);
+if (q.has('t')) { render(+q.get('t')); console.log('points', COUNT, 'gl', gl.getError()); }
+else if (q.has('capture')) (async () => {                       // used by render.mjs
+  const fps = +q.get('fps'), n = Math.min(+q.get('to'), DURATION * fps);
+  for (let f = +q.get('from'); f < n; f++) {
+    render(f / fps);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .96));
+    await fetch('/frame', { method: 'POST', body: blob });
+  }
+  await fetch('/done', { method: 'POST' });
+})();
+else {
+  const S = window.Sound; S?.scene('ballroom'); let t0 = performance.now(), last = 0; cv.onclick = () => t0 = performance.now();
+  (function loop(now) { const t = Math.max(0, now - t0) / 1000; if (t > 22) gift.classList.add('on');   // the last view stays until the bouquet is taken
+    if (last < 1.6 && t >= 1.6) S?.door(); if (last < 15 && t >= 15) S?.chime(); last = t; render(t); requestAnimationFrame(loop); })(t0);
+}
+</script>
+</body>
+</html>

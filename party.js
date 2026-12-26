@@ -6,7 +6,17 @@ const openButton = document.querySelector("#open");
 const trollButton = document.querySelector("#troll");
 const kingdomButton = document.querySelector("#kingdom");
 const canvas = document.querySelector("#confetti");
-kingdomButton.addEventListener("click", () => { location.href = "kingdom.html"; });
+// The rest of the story plays inside this page, so the music carries on from scene to scene.
+kingdomButton.addEventListener("click", () => {
+  if (location.protocol === "file:") { location.href = "kingdom.html"; return; }
+  const stage = document.createElement("iframe");
+  stage.src = "kingdom.html";
+  stage.title = "Your kingdom";
+  stage.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:10;background:#0c0620";
+  document.querySelector(".card").inert = true;
+  document.body.style.overflow = "hidden";
+  document.body.append(stage);
+});
 let stage = "sealed";
 let animation;
 
@@ -19,6 +29,7 @@ function showMessage(label, firstLine, highlight, body) {
 }
 
 function celebrate() {
+  window.Sound?.chime();
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const context = canvas.getContext("2d");
   if (!context) return;

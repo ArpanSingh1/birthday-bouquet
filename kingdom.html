@@ -12,10 +12,11 @@
   #gift.on{opacity:1;visibility:visible}
   #gift:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style>
+<script src="sound.js"></script>
 </head>
 <body>
 <canvas id="c" width="1080" height="1920" title="Click to replay"></canvas>
-<a id="gift" href="bouquet.html">Open your gift 💐</a>
+<a id="gift" href="ballroom.html">Go inside the castle 🚪</a>
 <script>
 // ───────── Change these ─────────
 const TITLE    = "Welcome";
@@ -360,8 +361,12 @@ else if (q.has('capture')) (async () => {                       // used by rende
   await fetch('/done', { method: 'POST' });
 })();
 else {
+  const S = window.Sound; S?.scene('kingdom'); let last = 0, loud = -1;
   let t0 = performance.now(); cv.onclick = () => t0 = performance.now();
-  (function loop(now) { let t = Math.max(0, now - t0) / 1000; if (t > 26) gift.classList.add('on'); if (t > DURATION + 3) { t0 = now; t = 0; } render(t); requestAnimationFrame(loop); })(t0);
+  (function loop(now) { let t = Math.max(0, now - t0) / 1000; if (t > 26) gift.classList.add('on'); if (t > DURATION + 3) { t0 = now; t = 0; }
+    const level = Math.round((.15 * prog(t, 6, 2) + .55 * smooth(prog(t, 8.5, 4)) + .3 * prog(t, 20, 2.5) - .4 * prog(t, 25, 3)) * 20) / 20;   // the crowd gets louder as she walks
+    if (level !== loud) S?.crowd(loud = level);
+    BURSTS.forEach(([s]) => { if (last < s && t >= s && t - last < 1) S?.boom(); }); last = t; render(t); requestAnimationFrame(loop); })(t0);
 }
 </script>
 </body>
