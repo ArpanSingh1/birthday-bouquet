@@ -142,43 +142,70 @@ openButton.addEventListener("click", () => {
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
+// Where the words, the cake and the other buttons are, so a runaway button never lands on them.
+function occupied(button) {
+  const boxes = [];
+  for (const element of [eyebrow, title, description]) {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    boxes.push(...range.getClientRects());
+  }
+  for (const element of document.querySelectorAll("button, .make, .cake, .candle, .present")) {
+    if (element !== button) boxes.push(element.getBoundingClientRect());
+  }
+  return boxes.filter((box) => box.width && box.height);
+}
+
+function isClear(x, y, width, height, boxes, gap = 8) {
+  return boxes.every((box) =>
+    x + width + gap <= box.left || x - gap >= box.right ||
+    y + height + gap <= box.top || y - gap >= box.bottom
+  );
+}
+
+const settleButtons = [];
+
 function addDodge(button, active) {
-  const dodgeLocations = [];
+  let dodges = 0;
   let dodgeOffset = { x: 0, y: 0 };
 
+  function moveTo(offset) {
+    dodgeOffset = offset;
+    button.style.translate = offset.x || offset.y ? offset.x + "px " + offset.y + "px" : "";
+  }
+
   function resetDodge() {
-    dodgeLocations.length = 0;
-    dodgeOffset = { x: 0, y: 0 };
-    button.style.translate = "";
+    dodges = 0;
+    moveTo({ x: 0, y: 0 });
   }
 
   function dodgeButton() {
-    if (!active() || reducedMotion.matches || dodgeLocations.length >= 2) return false;
-    const card = document.querySelector(".card").getBoundingClientRect();
-    const bounds = button.getBoundingClientRect();
-    const inset = 14;
-    const left = card.left + inset;
-    const right = card.right - bounds.width - inset;
-    const top = card.top + inset;
-    const bottom = card.bottom - bounds.height - inset;
-    const origin = { x: bounds.left - dodgeOffset.x, y: bounds.top - dodgeOffset.y };
-    const spots = [
-      { x: left, y: top },
-      { x: right, y: top + 55 },
-      { x: left, y: bottom },
-      { x: right, y: bottom }
-    ];
-    const available = spots.filter((spot, index) =>
-      !dodgeLocations.includes(index) &&
-      Math.hypot(spot.x - bounds.left, spot.y - bounds.top) >= 40
-    );
-    if (available.length === 0) return false;
-    const spot = available[Math.floor(Math.random() * available.length)];
-    dodgeLocations.push(spots.indexOf(spot));
-    dodgeOffset = { x: spot.x - origin.x, y: spot.y - origin.y };
-    button.style.translate = dodgeOffset.x + "px " + dodgeOffset.y + "px";
+    if (!active() || reducedMotion.matches || dodges >= 2) return false;
+    const { left, top, width, height } = button.getBoundingClientRect();
+    const boxes = occupied(button);
+    const inset = 10;
+    const maxX = document.documentElement.clientWidth - width - inset;
+    const maxY = innerHeight - height - inset;
+    const spots = [];
+    for (let y = inset; y <= maxY; y += 12) {
+      for (let x = inset; x <= maxX; x += 12) {
+        if (Math.hypot(x - left, y - top) >= 60 && isClear(x, y, width, height, boxes)) spots.push({ x, y });
+      }
+    }
+    if (spots.length === 0) return false;
+    const spot = spots[Math.floor(Math.random() * spots.length)];
+    dodges += 1;
+    moveTo({ x: spot.x - left + dodgeOffset.x, y: spot.y - top + dodgeOffset.y });
     return true;
   }
+
+  // The words or the screen changed: go home if this button is now in the way.
+  settleButtons.push(() => {
+    if (!dodgeOffset.x && !dodgeOffset.y) return;
+    const { left, top, width, height } = button.getBoundingClientRect();
+    const onScreen = left >= 0 && left + width <= document.documentElement.clientWidth;
+    if (!onScreen || !isClear(left, top, width, height, occupied(button), 0)) moveTo({ x: 0, y: 0 });
+  });
 
   button.addEventListener("pointerenter", (event) => {
     if (event.pointerType === "mouse") dodgeButton();
@@ -192,3 +219,6 @@ function addDodge(button, active) {
 const resetOpenDodge = addDodge(openButton, () => stage === "sealed");
 const resetTrollDodge = addDodge(trollButton, () => true);
 
+const settle = () => settleButtons.forEach((check) => check());
+new MutationObserver(settle).observe(document.querySelector(".card"), { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+addEventListener("resize", settle);
