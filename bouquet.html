@@ -12,6 +12,7 @@
   #next.on{opacity:1;visibility:visible}
   #next:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style>
+<script src="gift.js"></script>
 <script src="sound.js"></script>
 </head>
 <body>
@@ -19,7 +20,7 @@
 <a id="next" href="letter.html">Read your letter 💌</a>
 <script>
 // ───────── Change these ─────────
-const NAME     = "for you";          // on the tag
+const NAME     = window.Gift?.to ? `for ${Gift.to}` : "for you";   // on the tag; the name comes from the personal link
 const MESSAGE  = "";   // under the bouquet; empty shows only the heart
 const THEME    = "pink";             // pink, red, lilac or gold
 const DURATION = 22;                 // seconds
@@ -254,12 +255,12 @@ function tag(t, yaw) {
   c.save(); c.globalAlpha = clamp(k * 2); c.translate(x, y); c.rotate(Math.sin(t * 1.3) * .05 + (1 - outBack(k)) * -.7);
   c.strokeStyle = '#f7e6da'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(50, 80, 122, 112); c.stroke();
   c.translate(100, 100); c.rotate(.42);
-  c.font = `30px ${MONO}`; const w = Math.max(170, c.measureText(NAME).width + 86);
+  c.font = `30px ${MONO}`; const w = Math.min(430, Math.max(170, c.measureText(NAME).width + 86));
   c.fillStyle = '#170a14'; c.shadowColor = 'rgba(255,225,215,.5)'; c.shadowBlur = 16;
   c.beginPath(); c.roundRect(0, -40, w, 80, 12); c.fill(); c.shadowBlur = 0;
   c.lineWidth = 3; c.stroke(); c.lineWidth = 1; c.beginPath(); c.roundRect(7, -33, w - 14, 66, 7); c.stroke();
   c.lineWidth = 2.5; c.beginPath(); c.arc(25, 0, 7, 0, TAU); c.stroke();
-  c.fillStyle = '#ffeee4'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(NAME, (w + 28) / 2, 1);
+  c.fillStyle = '#ffeee4'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(NAME, (w + 28) / 2, 1, w - 80);
   c.restore();
 }
 

@@ -21,6 +21,7 @@
   #paper{grid-area:1/1;width:min(100%,560px);padding:clamp(28px,8vw,56px) clamp(22px,7vw,52px);border-radius:8px;background:linear-gradient(#fffaf2,#ffeef0);box-shadow:0 30px 80px #0009;visibility:hidden;opacity:0;transform:translateY(60px) scale(.94);transition:opacity .9s 1.1s,transform 1s 1.1s,visibility 0s 1.1s}
   #paper p{margin:0 0 1em;font:clamp(23px,6vw,30px)/1.4 "Segoe Print","Bradley Hand","Snell Roundhand",cursive;font-size:clamp(18px,4.9vw,23px);text-wrap:pretty}
   #paper p:last-of-type{margin-bottom:0}
+  #paper p{overflow-wrap:anywhere}
   #paper span{opacity:0;transition:opacity .5s}
   #paper span.on{opacity:1}
   #again{display:inline-block;margin-top:28px;color:#a32660;font:600 16px system-ui,sans-serif;opacity:0;visibility:hidden;transition:opacity .8s}
@@ -32,6 +33,7 @@
   .open #paper{visibility:visible;opacity:1;transform:none}
   @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;transition-delay:0s!important}}
 </style>
+<script src="gift.js"></script>
 <script src="sound.js"></script>
 </head>
 <body>
@@ -39,10 +41,8 @@
 <p id="hint">Tap to open</p>
 <article id="paper"><div id="text"></div><a id="again" href="kingdom.html">Visit the kingdom again</a></article>
 <script>
-// ───────── Write your letter here. Leave an empty line between paragraphs. ─────────
+// ───────── Write your letter here. Leave an empty line between paragraphs. A personal link brings its own letter. ─────────
 const LETTER = `
-Hey you,
-
 I could have just sent a message. But you deserve a castle, a cheering crowd and a sky full of lanterns, so I made you one.
 
 Every rose in that bouquet is made of tiny letters, because there is so much I want to say and I never find the right words.
@@ -54,7 +54,8 @@ Whenever you need a reminder, the gates are always open.
 // ───────────────────────────────────────────────────────────────────────────────────
 window.Sound?.scene('letter');
 const text = document.getElementById('text'), words = [];
-for (const part of LETTER.trim().split(/\n\s*\n/)) {
+const whole = [Gift.to ? `Dear ${Gift.to},` : 'Hey you,', Gift.letter || LETTER.trim(), Gift.from && `— ${Gift.from}`].filter(Boolean).join('\n\n');
+for (const part of whole.split(/\n\s*\n/)) {
   const p = document.createElement('p');
   part.trim().split(/\s+/).forEach(w => { const s = document.createElement('span'); s.textContent = w; p.append(s, ' '); words.push(s); });
   text.append(p);

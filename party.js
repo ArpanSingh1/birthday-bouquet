@@ -1,4 +1,4 @@
-﻿const recipient = (new URLSearchParams(location.search).get("name") || "").trim().slice(0, 60);
+﻿const recipient = window.Gift?.to || (new URLSearchParams(location.search).get("name") || "").trim().slice(0, 60);
 const eyebrow = document.querySelector("#eyebrow");
 const title = document.querySelector("#title");
 const description = document.querySelector("#description");
@@ -8,7 +8,7 @@ const kingdomButton = document.querySelector("#kingdom");
 const canvas = document.querySelector("#confetti");
 // The rest of the story plays inside this page, so the music carries on from scene to scene.
 kingdomButton.addEventListener("click", () => {
-  if (location.protocol === "file:") { location.href = "kingdom.html"; return; }
+  if (location.protocol === "file:") { location.href = "kingdom.html" + location.hash; return; }
   const stage = document.createElement("iframe");
   stage.src = "kingdom.html";
   stage.title = "Your kingdom";
@@ -17,6 +17,10 @@ kingdomButton.addEventListener("click", () => {
   document.body.style.overflow = "hidden";
   document.body.append(stage);
 });
+if (window.Gift?.to) {
+  title.firstChild.textContent = Gift.to + ", ";
+  if (Gift.from) description.textContent = Gift.from + description.textContent.slice("Someone".length);
+}
 let stage = "sealed";
 let animation;
 

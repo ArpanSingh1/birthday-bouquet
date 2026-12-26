@@ -11,6 +11,7 @@
   #gift.on{opacity:1;visibility:visible}
   #gift:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style>
+<script src="gift.js"></script>
 <script src="sound.js"></script>
 </head>
 <body>
@@ -18,7 +19,7 @@
 <a id="gift" href="bouquet.html">Take your bouquet 💐</a>
 <script>
 // ───────── Change these ─────────
-const TITLE    = "For you";
+const TITLE    = window.Gift?.to ? `For ${Gift.to}` : "For you";   // the name comes from the personal link
 const SUBTITLE = "take it, it's yours";
 const DURATION = 26;                 // seconds
 // Pictures: put 1.jpg to 6.jpg in the photos folder. Missing ones show a painting.
@@ -277,7 +278,7 @@ function title(t) {
   let size = 176; c.font = script(size); const full = c.measureText(TITLE).width; if (full > 960) { size *= 960 / full; c.font = script(size); }
   const x0 = (W - c.measureText(TITLE).width) / 2, g = c.createLinearGradient(0, 110, 0, 270); g.addColorStop(0, '#fffaf0'); g.addColorStop(1, '#ffd48a');
   c.shadowColor = 'rgba(40,6,50,.95)'; c.shadowBlur = 26;
-  [...TITLE].forEach((ch, i, all) => { const k = 1 - (1 - prog(t, start + i * .07, .8)) ** 3; if (!k) return;
+  (window.Gift?.pieces(TITLE) || [...TITLE]).forEach((ch, i, all) => { const k = 1 - (1 - prog(t, start + i * .07, .8)) ** 3; if (!k) return;
     const x = x0 + c.measureText(all.slice(0, i + 1).join('')).width - c.measureText(ch).width;
     c.globalAlpha = k; c.fillStyle = g; for (let n = 0; n < 2; n++) c.fillText(ch, x, 235 + (1 - k) * 36); });
   c.globalAlpha = smooth(prog(t, start + 1.6, .9)); c.font = script(84); c.textAlign = 'center'; c.fillStyle = '#ffe3ee';
