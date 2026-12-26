@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Welcome, Princess</title>
-<meta name="claude:search" content="An animated fairy-tale kingdom drawn from glowing letters. A castle builds itself under the moon, a princess walks a red carpet between cheering crowds, then lanterns and fireworks fill the sky. Tap to replay. ASCII art, creative coding birthday card.">
+<title>Welcome to your kingdom</title>
+<meta name="claude:search" content="An animated fairy-tale kingdom drawn from glowing letters. A castle builds itself under the moon, a guest of honour walks a red carpet between cheering crowds, then lanterns and fireworks fill the sky. Tap to replay. ASCII art, creative coding card.">
 <style>
   html,body{margin:0;height:100%;background:#0c0620;overflow:hidden}
   canvas{display:block;margin:auto;height:100vh;height:100dvh;max-width:100vw;object-fit:contain;cursor:pointer}
@@ -18,8 +18,8 @@
 <a id="gift" href="bouquet.html">Open your gift 💐</a>
 <script>
 // ───────── Change these ─────────
-const TITLE    = "Welcome, Princess";
-const SUBTITLE = "Happy Birthday";
+const TITLE    = "Welcome";
+const SUBTITLE = "to your kingdom";
 const DURATION = 28;                 // seconds
 // ────────────────────────────────
 
@@ -321,7 +321,7 @@ function title(t) {
   for (let n = 0; n < 2; n++) c.fillText(SUBTITLE, W / 2, 335);
   c.restore();
 }
-const LINES = [[.5, 'castle.build();'], [6, 'kingdom.gather(everyone);'], [8.6, 'princess.walk(redCarpet);'], [12, 'crowd.cheer({ volume: Infinity });'], [16.2, 'sky.release(lanterns, fireworks);'], [22.4, 'kingdom.welcome(princess);']];
+const LINES = [[.5, 'castle.build();'], [6, 'kingdom.gather(everyone);'], [8.6, 'you.walk(redCarpet);'], [12, 'crowd.cheer({ volume: Infinity });'], [16.2, 'sky.release(lanterns, fireworks);'], [22.4, 'kingdom.welcome(you);']];
 function caption(t) {
   const [s, text] = LINES.filter(l => t >= l[0]).pop() || []; if (!text) return;
   const shown = text.slice(0, Math.floor((t - s) * 24)); c.save(); c.font = `30px ${MONO}`; c.textBaseline = 'middle';

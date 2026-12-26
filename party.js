@@ -65,7 +65,7 @@ function celebrate() {
 }
 
 const captchaReplies = [
-  "A salad? On your birthday? The cake committee has logged this incident.",
+  "A salad? Today of all days? The cake committee has logged this incident.",
   "Nice try. We checked the lettuce. It had zero candles.",
   "The salad has filed a formal complaint. Please select the cake."
 ];
@@ -105,7 +105,7 @@ openButton.addEventListener("click", () => {
   }
   if (stage === "missing" || stage === "warning") {
     stage = "captcha";
-    showMessage("CAKE CAPTCHA", "Prove you’re", "hungry.", "Select the item that belongs at a birthday party. Our entire security budget went to frosting.");
+    showMessage("CAKE CAPTCHA", "Prove you’re", "hungry.", "Select the item that belongs at a party. Our entire security budget went to frosting.");
     openButton.textContent = "🎂 Cake";
     trollButton.textContent = "🥗 Suspicious salad";
     resetTrollDodge();
@@ -115,7 +115,7 @@ openButton.addEventListener("click", () => {
   if (stage === "captcha") {
     stage = "revealed";
     document.querySelector(".card").classList.add("gift-open");
-    showMessage("THE REAL SURPRISE", "Happy", recipient ? "birthday, " + recipient + "!" : "birthday!", "Here’s to a year full of good surprises, big laughs, and cake you actually get to eat. Make a wish! 🎂");
+    showMessage("THE REAL SURPRISE", "All of this", recipient ? "is for " + recipient + "!" : "is for you!", "Here’s to a year full of good surprises, big laughs, and cake you actually get to eat. Make a wish! 🎂");
     openButton.textContent = "More confetti!";
     openButton.className = "secondary";
     kingdomButton.hidden = false;
