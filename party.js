@@ -21,6 +21,7 @@ if (window.Gift?.to) {
   title.firstChild.textContent = Gift.to + ", ";
   if (Gift.from) description.textContent = Gift.from + description.textContent.slice("Someone".length);
 }
+document.querySelector("#make").hidden = Boolean(window.Gift?.to);   // not shown to someone opening their own gift
 let stage = "sealed";
 let animation;
 

@@ -14,5 +14,5 @@
   const pieces = text => /^[\u0000-\u024f]*$/.test(text) ? [...text] : [text];
   window.Gift = { ...read(), LIMITS, encode, pieces };
   addEventListener('hashchange', () => { if (/^#g=/.test(location.hash)) location.reload(); });
-  if (location.protocol === 'file:' && location.hash) addEventListener('DOMContentLoaded', () => document.querySelectorAll('a[href$=".html"]').forEach(a => { a.href += location.hash; }));
+  if (location.protocol === 'file:' && location.hash) addEventListener('DOMContentLoaded', () => document.querySelectorAll('a[href$=".html"]:not([href="create.html"])').forEach(a => { a.href += location.hash; }));
 })();

@@ -24,8 +24,8 @@
   #paper p{overflow-wrap:anywhere}
   #paper span{opacity:0;transition:opacity .5s}
   #paper span.on{opacity:1}
-  #again{display:inline-block;margin-top:28px;color:#a32660;font:600 16px system-ui,sans-serif;opacity:0;visibility:hidden;transition:opacity .8s}
-  #again.on{opacity:1;visibility:visible}
+  #again,#make{display:inline-block;margin:28px 24px 0 0;color:#a32660;font:600 16px system-ui,sans-serif;opacity:0;visibility:hidden;transition:opacity .8s}
+  #again.on,#again.on+#make{opacity:1;visibility:visible}
   .open .flap{transform:rotateX(180deg);z-index:-1}
   .open .sheet{transform:translateY(-46%)}
   .open .seal,.open #hint{opacity:0}
@@ -39,7 +39,7 @@
 <body>
 <button id="envelope" aria-label="Open the letter"><span class="back"></span><span class="sheet"></span><span class="front"></span><span class="flap"></span><span class="seal">♥</span></button>
 <p id="hint">Tap to open</p>
-<article id="paper"><div id="text"></div><a id="again" href="kingdom.html">Visit the kingdom again</a></article>
+<article id="paper"><div id="text"></div><a id="again" href="kingdom.html">Visit the kingdom again</a><a id="make" href="create.html" target="_top">Make one for someone</a></article>
 <script>
 // ───────── Write your letter here. Leave an empty line between paragraphs. A personal link brings its own letter. ─────────
 const LETTER = `
