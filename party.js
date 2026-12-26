@@ -1,4 +1,4 @@
-﻿const recipient = window.Gift?.to || (new URLSearchParams(location.search).get("name") || "").trim().slice(0, 60);
+﻿const recipient = () => window.Gift?.to || (new URLSearchParams(location.search).get("name") || "").trim().slice(0, 60);
 const eyebrow = document.querySelector("#eyebrow");
 const title = document.querySelector("#title");
 const description = document.querySelector("#description");
@@ -17,11 +17,49 @@ kingdomButton.addEventListener("click", () => {
   document.body.style.overflow = "hidden";
   document.body.append(stage);
 });
-if (window.Gift?.to) {
-  title.firstChild.textContent = Gift.to + ", ";
-  if (Gift.from) description.textContent = Gift.from + description.textContent.slice("Someone".length);
+const makeLink = document.querySelector("#make");
+const actions = document.querySelector(".actions");
+const plain = [eyebrow.textContent, "Surprise!", "this is for you.", description.textContent];
+
+function personalise() {
+  const [label, first, rest, body] = plain;
+  showMessage(label, window.Gift?.to ? Gift.to + "," : first, rest, window.Gift?.from ? Gift.from + body.slice("Someone".length) : body);
+  makeLink.hidden = Boolean(window.Gift?.to);   // not shown to someone opening their own gift
 }
-document.querySelector("#make").hidden = Boolean(window.Gift?.to);   // not shown to someone opening their own gift
+
+if (window.Gift?.locked) {
+  const lock = document.querySelector("#lock");
+  const answer = document.querySelector("#answer");
+  const unlockButton = document.querySelector("#unlock");
+  const wrong = document.querySelector("#wrong");
+  showMessage("LOCKED WITH A SECRET", "Is it", "really you?", "Only the right person knows the answer.");
+  document.querySelector("#question").textContent = Gift.question || "What's the secret word?";
+  lock.hidden = false;
+  actions.hidden = true;
+  makeLink.hidden = true;
+  lock.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (unlockButton.disabled) return;
+    unlockButton.disabled = true;
+    unlockButton.textContent = "Checking…";
+    wrong.textContent = "";
+    const right = await Gift.open(answer.value);
+    unlockButton.disabled = false;
+    unlockButton.textContent = "Unlock my gift";
+    if (!right) {
+      wrong.textContent = "That's not it. Try again.";
+      answer.select();
+      return;
+    }
+    if (location.protocol === "file:") history.replaceState(null, "", "#g=" + Gift.encode(Gift));
+    lock.hidden = true;
+    actions.hidden = false;
+    personalise();
+    openButton.focus();
+  });
+} else {
+  personalise();
+}
 let stage = "sealed";
 let animation;
 
@@ -131,7 +169,7 @@ openButton.addEventListener("click", () => {
   if (stage === "captcha") {
     stage = "revealed";
     document.querySelector(".card").classList.add("gift-open");
-    showMessage("THE REAL SURPRISE", "All of this", recipient ? "is for " + recipient + "!" : "is for you!", "Here’s to a year full of good surprises, big laughs, and cake you actually get to eat. Make a wish! 🎂");
+    showMessage("THE REAL SURPRISE", "All of this", recipient() ? "is for " + recipient() + "!" : "is for you!", "Here’s to a year full of good surprises, big laughs, and cake you actually get to eat. Make a wish! 🎂");
     openButton.textContent = "More confetti!";
     openButton.className = "secondary";
     kingdomButton.hidden = false;

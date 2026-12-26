@@ -10,6 +10,7 @@ const LETTERS = {
   crush: "This might be a slightly dramatic way to say hello. There is a castle involved.\n\nBut you make ordinary days better, and I wanted to give you something that made you smile the way you make me smile.\n\nThat's all. No pressure. Just roses.",
   other: "I could have just sent a message. But you deserve a castle, a cheering crowd and a sky full of lanterns, so here they are.\n\nThank you for being you. The world is brighter with you in it.",
 };
+$("question").maxLength = Gift.HINT;
 for (const key of ["to", "from", "letter"]) $(key).maxLength = Gift.LIMITS[key];
 let suggested = "";
 const count = () => { $("count").textContent = `${$("letter").value.length} of ${Gift.LIMITS.letter} characters. "Dear …" and your name are added for you.`; };
@@ -23,13 +24,20 @@ const hush = () => { if (playing) Sound.stop(); playing = false; $("hear").textC
 $("hear").onclick = () => { if (playing) return hush(); Sound.preview($("who").value); playing = true; $("hear").textContent = "■ Stop"; };
 $("who").onchange = () => { hush(); suggest(); $("song").textContent = SONG_NAMES[Sound.songFor($("who").value)]; };
 $("who").onchange();
-$("form").oninput = () => { count(); $("result").hidden = true; };             // the old link no longer matches
-$("form").onsubmit = event => {
+$("form").oninput = () => { count(); $("answer").setCustomValidity(""); $("result").hidden = true; };             // the old link no longer matches
+$("form").onsubmit = async event => {
   event.preventDefault();
   for (const key of ["to", "letter"]) if (!$(key).value.trim()) { $(key).value = ""; $(key).reportValidity(); return; }
+  const question = $("question").value.trim(), answer = $("answer").value, locked = Boolean(question || answer.trim());
+  if (locked && Gift.same(answer).length < 4) { $("answer").setCustomValidity("Please use an answer with at least 4 letters or numbers."); $("answer").reportValidity(); return; }
   const url = new URL("index.html", location.href);
   if (location.protocol !== "file:") url.pathname = url.pathname.replace(/index\.html$/, "");
-  url.hash = "g=" + Gift.encode({ to: $("to").value, from: $("from").value, who: $("who").value, letter: $("letter").value });
+  const gift = { to: $("to").value, from: $("from").value, who: $("who").value, letter: $("letter").value };
+  const typed = () => ["to", "from", "who", "letter", "question", "answer"].map(id => $(id).value).join("\n"), before = typed();
+  $("go").disabled = true;
+  try { url.hash = locked ? "s=" + await Gift.lock(gift, question, answer) : "g=" + Gift.encode(gift); } finally { $("go").disabled = false; }
+  if (typed() !== before) return;                                               // they kept typing: wait for the next press
+  $("safety").textContent = locked ? "Locked. A copied link shows only your question. Don't send the answer with the link, and don't lose it: it can't be recovered." : "Not locked: anyone who has this link can read the names and the letter.";
   $("link").value = $("preview").href = url.href;
   $("whatsapp").href = "https://wa.me/?text=" + encodeURIComponent("I made something for you. Open it with the sound on: " + url.href);
   $("copy").textContent = "Copy link";

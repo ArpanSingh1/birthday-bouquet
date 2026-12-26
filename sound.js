@@ -125,7 +125,7 @@
   const playing = () => ctx?.state === 'running' && !muted;
   const label = () => { button.textContent = playing() ? '🔊' : '🔇 Sound'; button.setAttribute('aria-label', playing() ? 'Turn sound off' : 'Turn sound on'); };
   function unlock() {
-    if (muted) return;
+    if (muted || window.Gift?.locked) return;                   // the song is a surprise too
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       ctx = new AC(); ctx.onstatechange = label; eng = engine(ctx, songFor(window.Gift?.who)); const { beat, beats } = song(); eng.scene(scene); next = ctx.currentTime + .15;

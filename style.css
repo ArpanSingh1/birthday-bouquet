@@ -142,3 +142,9 @@ button:focus-visible { outline: 2px solid #552342; outline-offset: 4px; }
 .make:hover { background: #fff; }
 .make:focus-visible { outline: 2px solid #552342; outline-offset: 4px; }
 .make[hidden] { display: none; }
+.lock { display: grid; justify-items: center; gap: 14px; }
+.lock[hidden] { display: none; }
+.lock label { font-weight: bold; font-size: 1.1rem; overflow-wrap: anywhere; }
+.lock input { width: min(100%, 300px); padding: 12px 14px; border: 1px solid #c983a8; border-radius: 14px; background: #fff; color: #3d1830; font: inherit; text-align: center; }
+.lock input:focus-visible { outline: 2px solid #a9336b; outline-offset: 2px; }
+.lock p { min-height: 1.5em; margin: 0; color: #a3123f; }

@@ -23,6 +23,12 @@
     <h1 id="title">Surprise! <em>this is for you.</em></h1>
     <p class="description" id="description">Someone left you a little surprise. They also left very specific instructions about which button to press.</p>
   </section>
+  <form class="lock" id="lock" hidden>
+    <label for="answer" id="question"></label>
+    <input id="answer" autocomplete="off" autocapitalize="none" required>
+    <button class="primary" id="unlock">Unlock my gift</button>
+    <p id="wrong" role="alert"></p>
+  </form>
   <div class="actions">
     <button class="primary" id="kingdom" hidden>Enter your kingdom <span aria-hidden="true">&#128081;</span></button>
     <button class="primary" id="open">Open my surprise <span aria-hidden="true">↗</span></button>

@@ -15,6 +15,8 @@
   :is(input,select,textarea,a):focus-visible{outline:2px solid #a9336b;outline-offset:2px}
   small{font-weight:400;color:#713e5d}
   .song{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-top:-8px;font-size:.95rem}
+  fieldset{display:grid;gap:14px;min-width:0;margin:0;padding:16px;border:1px solid #e6a6c8;border-radius:18px}
+  legend{padding:0 8px;font-weight:bold}
   form .primary{justify-self:center}
   #result{margin-top:28px;padding-top:24px;border-top:1px solid #e6a6c8}
   #result h2{margin:0 0 12px;font:700 1.6rem/1.1 Georgia,serif}
@@ -38,14 +40,19 @@
       <select id="who"><option value="girlfriend">My girlfriend</option><option value="boyfriend">My boyfriend</option><option value="sister">My sister</option><option value="brother">My brother</option><option value="friend">My best friend</option><option value="parent">My mum or dad</option><option value="crush">Someone I like</option><option value="other">Someone else</option></select></label>
     <div class="song"><span id="song"></span><button class="secondary" id="hear" type="button">▶ Hear their song</button></div>
     <label>Your letter<textarea id="letter" required></textarea><small id="count"></small></label>
-    <button class="primary">Make my link</button>
+    <fieldset>
+      <legend>🔒 Lock it, so only they can open it</legend>
+      <label>A question only they can answer<input id="question" autocomplete="off" placeholder="Where did we first meet?"></label>
+      <label>The answer<input id="answer" autocomplete="off" autocapitalize="none"><small>Capital letters and spaces don't matter. Pick something others can't guess. Leave both empty for no lock.</small></label>
+    </fieldset>
+    <button class="primary" id="go">Make my link</button>
   </form>
   <section id="result" hidden aria-live="polite">
     <h2>Your gift is ready</h2>
     <input id="link" readonly aria-label="Your personal link">
     <div class="share"><button class="primary" id="copy" type="button">Copy link</button><a class="primary" id="whatsapp" target="_blank" rel="noopener">Send on WhatsApp</a></div>
     <a class="secondary" id="preview" target="_blank" rel="noopener">See it first</a>
-    <p><small>Anyone who has this link can read the names and the letter.</small></p>
+    <p><small id="safety"></small></p>
   </section>
 </main>
 </body>
